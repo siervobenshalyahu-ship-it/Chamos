@@ -1,0 +1,32 @@
+{
+  "name": "chamos",
+  "productName": "Chamos",
+  "version": "0.1.0",
+  "description": "Chamos para Windows: la red social de mensajería de los venezolanos",
+  "main": "main.js",
+  "author": "BENSHALYAHU - El hebreo de Venezuela",
+  "license": "AGPL-3.0-only",
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "com.chamos.windows",
+    "productName": "Chamos",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "package.json", "webapp/**/*"],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        { "target": "nsis", "arch": ["x64", "ia32"] },
+        { "target": "portable", "arch": ["x64", "ia32"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Chamos-Instalador-${arch}.${ext}"
+    },
+    "portable": { "artifactName": "Chamos-${arch}.${ext}" }
+  }
+}

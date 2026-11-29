@@ -1,0 +1,56 @@
+name: Chamos para Windows
+
+on:
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: "Publicar los .exe en Releases (etiqueta windows-prueba, versión de prueba)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Descargar Element Web (base del cliente)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p tmp windows/webapp
+          gh release download --repo element-hq/element-web --pattern 'element-v*.tar.gz' --dir tmp
+          ls -la tmp
+          tar -xzf tmp/element-v*.tar.gz -C tmp
+          cp -r tmp/element-v*/. windows/webapp/
+          cp windows/config/config.json windows/webapp/config.json
+          cp windows/config/chamos-logo.png windows/webapp/chamos-logo.png
+          ls windows/webapp | head -20
+      - name: Instalar y empaquetar (64 y 32 bits)
+        working-directory: windows
+        run: |
+          npm install --no-audit --no-fund
+          npx electron-builder --win --x64 --ia32
+          ls -la dist
+      - name: Publicar
+        if: ${{ inputs.publicar }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd windows/dist
+          ls *.exe
+          if gh release view windows-prueba >/dev/null 2>&1; then
+            gh release upload windows-prueba *.exe --clobber
+          else
+            gh release create windows-prueba *.exe --prerelease \
+              --title "Chamos para Windows (prueba)" \
+              --notes "Versión de prueba de Chamos para Windows: instaladores y versión portátil de 64 y 32 bits. Usa la misma cuenta que la app de Android."
+          fi

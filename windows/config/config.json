@@ -1,0 +1,14 @@
+{
+  "default_server_config": {
+    "m.homeserver": { "base_url": "https://matrix-client.matrix.org", "server_name": "matrix.org" }
+  },
+  "brand": "Chamos",
+  "disable_guests": true,
+  "disable_custom_urls": false,
+  "default_theme": "light",
+  "show_labs_settings": false,
+  "default_country_code": "VE",
+  "branding": { "auth_header_logo_url": "chamos-logo.png" },
+  "room_directory": { "servers": ["matrix.org"] },
+  "setting_defaults": { "language": "es" }
+}
