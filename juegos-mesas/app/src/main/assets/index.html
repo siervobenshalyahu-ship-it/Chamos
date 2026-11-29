@@ -31,4 +31,14 @@ footer{text-align:center;margin-top:26px;color:#8f86b8;font-size:.8rem}
 <footer><a href="#" id="ver-creditos" style="color:#8f86b8;text-decoration:underline">Créditos</a></footer>
 <script src="creditos.js"></script>
 <script>document.getElementById("ver-creditos").onclick=function(e){e.preventDefault();Creditos.abrir();};</script>
+<script>
+/* Primera vez que se abre la app: avisa a Chamos (IP, país y modelo del teléfono), sin cookies, solo para saber cuántos la instalaron. */
+(function(){try{
+  if(localStorage.getItem("jm_instalacion"))return;
+  var id=localStorage.getItem("chamos_anon");
+  if(!id){id=(self.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Math.random()).slice(2)+Date.now();localStorage.setItem("chamos_anon",id);}
+  fetch("https://chamos-push.siervodeyhwh57.workers.dev/e",{method:"POST",headers:{"content-type":"text/plain"},body:JSON.stringify({t:"instalacion",a:"juegos-mesa",id:id,v:"1.0.0",p:"app"})})
+    .then(function(r){if(r.ok)localStorage.setItem("jm_instalacion","1");}).catch(function(){});
+}catch(e){}})();
+</script>
 </body></html>

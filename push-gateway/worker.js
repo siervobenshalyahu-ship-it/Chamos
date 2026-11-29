@@ -216,6 +216,10 @@ async function prepararTablas(env) {
   } catch (_) {}
   try { await env.DB.prepare("ALTER TABLE telefonos ADD COLUMN alarma_hasta INTEGER DEFAULT 0").run(); } catch (_) {}
   try { await env.DB.prepare("ALTER TABLE telefonos ADD COLUMN alarma_msg TEXT").run(); } catch (_) {}
+  // App: de cuál aplicación viene el evento (chamos, juegos-mesa, yahushua, golpe). Los eventos viejos son de Chamos.
+  try {
+    await env.DB.prepare("ALTER TABLE eventos ADD COLUMN app TEXT").run();
+  } catch (_) {}
   // Sitio: dominio de la página desde donde llegó la visita (chamos.pages.dev o el viejo github.io).
   try {
     await env.DB.prepare("ALTER TABLE eventos ADD COLUMN sitio TEXT").run();
@@ -279,7 +283,11 @@ async function guardarEvento(request, env) {
   }
   const tipo = corto(d.t, 20);
   if (!["visita", "descarga", "instalacion", "registro", "descarga_media", "denuncia", "publicacion"].includes(tipo)) return jsonCors({ error: "Tipo desconocido" }, 400);
-  if (String(env.SOLO_RELEASE || "").trim() === "1" && !["visita", "descarga"].includes(tipo) && request.headers.get("x-chamos-app") !== "com.chamos.app") return jsonCors(CERRADA, 426);
+  const APPS_CONOCIDAS = ["chamos", "juegos-mesa", "yahushua", "golpe"];
+  const app = APPS_CONOCIDAS.includes(corto(d.a, 20)) ? corto(d.a, 20) : "chamos";
+  // Las otras apps solo pueden mandar visita, descarga e instalación
+  if (app !== "chamos" && !["visita", "descarga", "instalacion"].includes(tipo)) return jsonCors({ error: "Tipo no permitido" }, 400);
+  if (app === "chamos" && String(env.SOLO_RELEASE || "").trim() === "1" && !["visita", "descarga"].includes(tipo) && request.headers.get("x-chamos-app") !== "com.chamos.app") return jsonCors(CERRADA, 426);
   await prepararTablas(env);
   const ahora = Date.now();
   const pais = corto(request.cf && request.cf.country, 4);
@@ -302,8 +310,8 @@ async function guardarEvento(request, env) {
       .run();
   } else {
     const extra = JSON.stringify({ v: corto(d.v, 20), m: corto(d.m, 60), p: corto(d.p, 100) });
-    await env.DB.prepare("INSERT INTO eventos (ts, tipo, anon, pais, extra, ip, disp, sitio) VALUES (?1,?2,?3,?4,?5,?6,?7,?8)")
-      .bind(ahora, tipo, anon, pais, extra, ip, disp, sitio)
+    await env.DB.prepare("INSERT INTO eventos (ts, tipo, anon, pais, extra, ip, disp, sitio, app) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9)")
+      .bind(ahora, tipo, anon, pais, extra, ip, disp, sitio, app)
       .run();
   }
   return jsonCors({ ok: true });
@@ -526,27 +534,29 @@ async function resumen(request, env) {
   if (request.headers.get("x-clave") !== env.ADMIN_KEY) return jsonCors({ error: "Clave incorrecta" }, 401);
   await prepararTablas(env);
   const hace30 = Date.now() - 30 * 24 * 3600 * 1000;
-  const [tot, unicos, dias, paises, usuarios, nUsuarios, versiones, recientes, topSeg, nSeg, opiniones, modelos, regweb] = await env.DB.batch([
-    env.DB.prepare("SELECT tipo, COUNT(*) AS n FROM eventos GROUP BY tipo"),
-    env.DB.prepare("SELECT tipo, COUNT(DISTINCT anon) AS n FROM eventos GROUP BY tipo"),
+  const [tot, unicos, dias, paises, usuarios, nUsuarios, versiones, recientes, topSeg, nSeg, opiniones, modelos, regweb, porApp] = await env.DB.batch([
+    env.DB.prepare("SELECT tipo, COUNT(*) AS n FROM eventos WHERE COALESCE(app,'chamos')='chamos' GROUP BY tipo"),
+    env.DB.prepare("SELECT tipo, COUNT(DISTINCT anon) AS n FROM eventos WHERE COALESCE(app,'chamos')='chamos' GROUP BY tipo"),
     env.DB.prepare(
-      "SELECT strftime('%Y-%m-%d', ts/1000, 'unixepoch', '-4 hours') AS dia, tipo, COUNT(*) AS n FROM eventos WHERE ts > ?1 GROUP BY dia, tipo ORDER BY dia DESC",
+      "SELECT strftime('%Y-%m-%d', ts/1000, 'unixepoch', '-4 hours') AS dia, tipo, COUNT(*) AS n FROM eventos WHERE ts > ?1 AND COALESCE(app,'chamos')='chamos' GROUP BY dia, tipo ORDER BY dia DESC",
     ).bind(hace30),
-    env.DB.prepare("SELECT pais, COUNT(*) AS n FROM eventos WHERE tipo='visita' GROUP BY pais ORDER BY n DESC LIMIT 10"),
+    env.DB.prepare("SELECT pais, COUNT(*) AS n FROM eventos WHERE tipo='visita' AND COALESCE(app,'chamos')='chamos' GROUP BY pais ORDER BY n DESC LIMIT 10"),
     env.DB.prepare("SELECT user_id, nombre, version, modelo, pais, primera, ultima, ip FROM usuarios ORDER BY primera DESC LIMIT 200"),
     env.DB.prepare("SELECT COUNT(*) AS n FROM usuarios"),
     env.DB.prepare("SELECT version, COUNT(*) AS n FROM usuarios GROUP BY version ORDER BY n DESC"),
-    env.DB.prepare("SELECT ts, tipo, pais, ip, disp, sitio FROM eventos WHERE tipo IN ('visita','descarga','instalacion') ORDER BY ts DESC LIMIT 200"),
+    env.DB.prepare("SELECT ts, tipo, pais, ip, disp, sitio, COALESCE(app,'chamos') AS app FROM eventos WHERE tipo IN ('visita','descarga','instalacion') ORDER BY ts DESC LIMIT 200"),
     env.DB.prepare("SELECT seguido AS usuario, COUNT(*) AS n FROM seguidores GROUP BY seguido ORDER BY n DESC LIMIT 15"),
     env.DB.prepare("SELECT COUNT(*) AS n FROM seguidores"),
     env.DB.prepare("SELECT ts, nombre, texto, pais FROM opiniones ORDER BY ts DESC LIMIT 50"),
     env.DB.prepare(
       "SELECT COALESCE(NULLIF(json_extract(extra,'$.m'),''),'(sin modelo)') AS modelo, COUNT(DISTINCT anon) AS telefonos, MAX(ts) AS ultima " +
-        "FROM eventos WHERE tipo='instalacion' GROUP BY modelo ORDER BY telefonos DESC, ultima DESC LIMIT 300",
+        "FROM eventos WHERE tipo='instalacion' AND COALESCE(app,'chamos')='chamos' GROUP BY modelo ORDER BY telefonos DESC, ultima DESC LIMIT 300",
     ),
     env.DB.prepare("SELECT email, nombre, apellido, telefono, ciudad, origen, pais, pais_ip, ip, disp, primera, ultima, descargas FROM web_registros ORDER BY primera DESC LIMIT 500"),
+    env.DB.prepare("SELECT COALESCE(app,'chamos') AS app, tipo, COUNT(*) AS n, COUNT(DISTINCT anon) AS u, MAX(ts) AS ultima FROM eventos GROUP BY 1, 2"),
   ]);
   return jsonCors({
+    por_app: porApp.results,
     totales: tot.results,
     unicos: unicos.results,
     dias: dias.results,
@@ -673,6 +683,7 @@ async function go(){
    '<div class="c"><b>'+n(d.totales,'descarga_media')+'</b><span>Videos y fotos guardados con marca de agua</span></div>'+
    '<div class="c"><b>'+n(d.totales,'denuncia')+'</b><span>Denuncias enviadas</span></div>'+
    '<div class="c"><b>'+d.total_seguidores+'</b><span>Seguimientos activos ('+n(d.totales,'seguir')+' en total, '+n(d.totales,'dejar_seguir')+' dejados)</span></div></div>'+
+   '<h2>Por aplicación</h2><div class="sc"><table><tr><th>App</th><th>Visitas</th><th>Descargas</th><th>Instalaciones (teléfonos)</th><th>Última instalación</th></tr>'+porApp(d.por_app)+'</table></div>'+
    '<h2>Registros para descargar ('+(d.registros_web||[]).length+')</h2><div class="sc"><table><tr><th>Cuándo</th><th>Nombre</th><th>Correo</th><th>Teléfono</th><th>País / ciudad</th><th>Cómo llegó</th><th>IP</th><th>Dispositivo</th></tr>'+(d.registros_web||[]).map(g=>'<tr><td>'+fmt(g.primera)+'</td><td>'+esc((g.nombre||'')+' '+(g.apellido||''))+'</td><td>'+esc(g.email)+'</td><td>'+esc(g.telefono||'')+'</td><td>'+esc((g.pais||'')+(g.ciudad?' / '+g.ciudad:''))+'</td><td>'+esc(g.origen||'')+'</td><td>'+esc(g.ip)+'</td><td>'+esc(g.disp)+'</td></tr>').join('')+'</table></div><p>Correos para copiar (copia oculta):</p><textarea readonly rows="4" style="width:100%" onclick="this.select()">'+(d.registros_web||[]).map(g=>g.email).join(', ')+'</textarea>'+
    '<h2>Opiniones de la web ('+(d.opiniones||[]).length+')</h2><div class="sc"><table><tr><th>Fecha</th><th>Nombre</th><th>Opinión</th></tr>'+(d.opiniones||[]).map(o=>'<tr><td>'+new Date(o.ts).toLocaleString()+'</td><td>'+esc(o.nombre||'—')+' '+esc(o.pais||'')+'</td><td>'+esc(o.texto)+'</td></tr>').join('')+'</table></div>'+
    '<h2>Más seguidos</h2><div class="sc"><table><tr><th>Usuario</th><th>Seguidores</th></tr>'+(d.top_seguidos||[]).map(t=>'<tr><td>'+esc(t.usuario)+'</td><td>'+t.n+'</td></tr>').join('')+'</table></div>'+
@@ -683,10 +694,15 @@ async function go(){
    '<h2>Usuarios</h2><div class="sc"><table><tr><th>Usuario</th><th>Nombre</th><th>Versión</th><th>Teléfono</th><th>IP</th><th>Desde</th><th>Última vez</th></tr>'+
    d.usuarios.map(u=>'<tr><td>'+esc(u.user_id)+'</td><td>'+esc(u.nombre)+'</td><td>'+esc(u.version)+'</td><td>'+esc(u.modelo)+'</td><td>'+esc(u.ip)+'</td><td>'+fmt(u.primera)+'</td><td>'+fmt(u.ultima)+'</td></tr>').join('')+'</table></div>'+
    '<h2>Modelos de teléfono con Chamos instalada ('+(d.modelos||[]).length+' modelos)</h2><div class="sc"><table><tr><th>Modelo</th><th>Teléfonos</th><th>Última vez</th></tr>'+(d.modelos||[]).map(m=>'<tr><td>'+esc(m.modelo)+'</td><td>'+m.telefonos+'</td><td>'+fmt(m.ultima)+'</td></tr>').join('')+'</table></div>'+
-   '<h2>Últimas visitas, descargas e instalaciones</h2><div class="sc"><table><tr><th>Cuándo</th><th>Qué</th><th>País</th><th>IP</th><th>Dispositivo</th><th>Sitio</th></tr>'+
-   (d.recientes||[]).map(r=>'<tr><td>'+fmt(r.ts)+'</td><td>'+esc(r.tipo)+'</td><td>'+esc(r.pais)+'</td><td>'+esc(r.ip)+'</td><td>'+esc(r.disp)+'</td><td>'+esc(r.sitio||'(antes)')+'</td></tr>').join('')+'</table></div>';
+   '<h2>Últimas visitas, descargas e instalaciones</h2><div class="sc"><table><tr><th>Cuándo</th><th>App</th><th>Qué</th><th>País</th><th>IP</th><th>Dispositivo</th><th>Sitio</th></tr>'+
+   (d.recientes||[]).map(r=>'<tr><td>'+fmt(r.ts)+'</td><td>'+esc(NOMBRES[r.app]||r.app)+'</td><td>'+esc(r.tipo)+'</td><td>'+esc(r.pais)+'</td><td>'+esc(r.ip)+'</td><td>'+esc(r.disp)+'</td><td>'+esc(r.sitio||'(antes)')+'</td></tr>').join('')+'</table></div>';
   bots();
 }
+const NOMBRES={chamos:'Chamos','juegos-mesa':'Juegos de mesa venezolanos',yahushua:'Yahushua HaMashiaj',golpe:'Golpe, secuestro o traición'};
+function porApp(l){
+  const m={};(l||[]).forEach(x=>{(m[x.app]=m[x.app]||{})[x.tipo]=x});
+  return Object.keys(NOMBRES).map(a=>{const e=m[a]||{};const v=(t)=>e[t]?e[t].n:0;
+    return '<tr><td>'+esc(NOMBRES[a])+'</td><td>'+v('visita')+'</td><td>'+v('descarga')+'</td><td>'+v('instalacion')+' ('+(e.instalacion?e.instalacion.u:0)+')</td><td>'+(e.instalacion?fmt(e.instalacion.ultima):'—')+'</td></tr>'}).join('')}
 function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 async function bots(){
   const k=sessionStorage.getItem('k')||'';
