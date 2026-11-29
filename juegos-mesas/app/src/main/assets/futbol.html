@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Fútbol callejero: dos contra dos en la calle del barrio, con arcos de dos cauchos de cada lado.">
+<meta name="description" content="Fútbol callejero: cinco contra cinco en la calle del barrio, con arcos de dos cauchos de cada lado.">
 <title>Fútbol callejero</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -112,10 +112,11 @@ h1 { font-family: var(--font-serif); font-size: 26px; line-height: 1.1; margin: 
   <section class="panel" id="rules" hidden>
     <h2>Cómo se juega</h2>
     <ul>
-      <li>Puedes jugar de <b>1 hasta 5 por equipo</b> (lo eliges arriba). Por defecto son dos contra dos: tú con <b>Maní</b> (azul, atacas hacia arriba) contra <b>Tostón</b> (amarillo, ataca hacia abajo). Tus compañeros juegan solos.</li>
+      <li>Puedes jugar de <b>1 hasta 5 por equipo</b> (lo eliges arriba). Por defecto son <b>cinco contra cinco</b>: tú con <b>Maní</b> (azul, atacas hacia arriba) contra <b>Tostón</b> (amarillo, ataca hacia abajo). Tus compañeros juegan solos.</li>
       <li>A los lados de la calle hay <b>gradas llenas de gente</b>: cuando hay un gol saltan, gritan y tiran confeti.</li>
       <li>Cada arco son <b>dos cauchos</b>: el gol vale cuando la pelota pasa <b>por el medio</b> de los dos cauchos. Si pega en un caucho, rebota.</li>
       <li><b>Moverte:</b> arrastra el dedo sobre la cancha (o usa las flechas / WASD). Siempre manejas al jugador más cercano a la pelota.</li>
+      <li><b>Pase:</b> toca <b>¡Pase!</b> (o la tecla X) y la pelota le llega a un compañero libre: el que esté hacia donde te mueves (o el más adelantado si no te mueves). Cuando llega el pase, pasas a manejar a quien lo recibe. Tus compañeros y el rival también se pasan la pelota.</li>
       <li><b>Patear:</b> toca la cancha o el botón <b>¡Patear!</b> (o la barra espaciadora). Patea hacia donde miras, y si apuntas más o menos al arco, la pelota se va al arco.</li>
       <li>Si caminas con la pelota, la <b>llevas pegada al pie</b>. La acera de cada lado la hace rebotar.</li>
       <li>Después de un gol, <b>saca el que lo recibió</b>. Gana el primero en llegar a los goles que elijas (3, 5 o 7).</li>
@@ -124,7 +125,7 @@ h1 { font-family: var(--font-serif); font-size: 26px; line-height: 1.1; margin: 
 
   <div class="opts">
     <label>Goles para ganar <select id="meta"><option value="3">3</option><option value="5" selected>5</option><option value="7">7</option></select></label>
-    <label>Jugadores por equipo <select id="jug"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option><option value="5">5 (máx.)</option></select></label>
+    <label>Jugadores por equipo <select id="jug"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" selected>5 (completo)</option></select></label>
     <label>Nivel <select id="nivel"><option value="0">Fácil</option><option value="1" selected>Normal</option><option value="2">Difícil</option></select></label>
     <label>Sonido <input type="checkbox" id="snd" checked></label>
   </div>
@@ -142,8 +143,8 @@ h1 { font-family: var(--font-serif); font-size: 26px; line-height: 1.1; margin: 
     <div class="gol" id="gol" aria-hidden="true"></div>
   </div>
 
-  <div class="controls"><button class="btn big" id="kick" type="button">¡Patear!</button></div>
-  <div class="hint" id="hint">Arrastra el dedo para correr. Toca la cancha o el botón para patear.</div>
+  <div class="controls"><button class="btn big" id="pass" type="button" style="background:#5aa2ff">¡Pase!</button><button class="btn big" id="kick" type="button">¡Patear!</button></div>
+  <div class="hint" id="hint">Arrastra el dedo para correr. Toca la cancha o ¡Patear! para tirar, y ¡Pase! para dársela a un compañero.</div>
 </div>
 
 <div class="overlay" id="overlay" hidden></div>
@@ -344,7 +345,7 @@ h1 { font-family: var(--font-serif); font-size: 26px; line-height: 1.1; margin: 
   function ajustarCanvas() { var d = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(W * d); cv.height = Math.round(H * d); ctx.setTransform(d, 0, 0, d, 0, 0); }
 
   var S = null;
-  var keys = {}, joy = null, kickAsk = 0, lastT = 0, raf = 0;
+  var keys = {}, joy = null, kickAsk = 0, passAsk = 0, lastT = 0, raf = 0;
 
   var EQUIPOS = [
     { nombre: "Maní", camisa: "#2f6fc2", raya: "#9ec6ff" },
@@ -372,7 +373,7 @@ h1 { font-family: var(--font-serif); font-size: 26px; line-height: 1.1; margin: 
       nivel: NIVELES[nv], meta: +$("meta").value, marc: [0, 0], fase: "juego", t: 0, faseT: 0,
       bola: { x: CX, y: H / 2, vx: 0, vy: 0, rot: 0 },
       n: +$("jug").value, jug: [],
-      ctrl: 0, ctrlLock: 0, saca: 0, ultimo: -1, msg: "", quieta: 0
+      ctrl: 0, ctrlLock: 0, saca: 0, ultimo: -1, msg: "", quieta: 0, pase: null
     };
     for (var e = 0; e < 2; e++) for (var q = 0; q < S.n; q++) S.jug.push(nuevoJugador(e, q, 0, 0, e * 5 + q));
     posiciones();
@@ -397,6 +398,7 @@ h1 { font-family: var(--font-serif); font-size: 26px; line-height: 1.1; margin: 
     var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (/^(ArrowUp|ArrowDown|ArrowLeft|ArrowRight| )$/.test(k)) { if (document.activeElement && /SELECT|INPUT/.test(document.activeElement.tagName)) return; e.preventDefault(); }
     if (k === " " || k === "k" || k === "Enter") { if (!e.repeat && !(document.activeElement && /BUTTON|SELECT|A/.test(document.activeElement.tagName) && k !== " ")) kickAsk = 0.18; return; }
+    if (k === "x" || k === "p") { if (!e.repeat) passAsk = 0.18; return; }
     keys[k] = true;
   });
   window.addEventListener("keyup", function (e) { var k = e.key.length === 1 ? e.key.toLowerCase() : e.key; keys[k] = false; });
@@ -425,6 +427,9 @@ h1 { font-family: var(--font-serif); font-size: 26px; line-height: 1.1; margin: 
   }
   cv.addEventListener("pointerup", soltar); cv.addEventListener("pointercancel", soltar);
   var kb = $("kick");
+  var pb = $("pass");
+  pb.addEventListener("pointerdown", function (e) { e.preventDefault(); passAsk = 0.18; audio(); });
+  pb.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); passAsk = 0.18; } });
   kb.addEventListener("pointerdown", function (e) { e.preventDefault(); kickAsk = 0.18; audio(); });
   kb.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); kickAsk = 0.18; } });
 
@@ -460,6 +465,48 @@ h1 { font-family: var(--font-serif); font-size: 26px; line-height: 1.1; margin: 
     b.vx = dx * pot + p.vx * 0.25; b.vy = dy * pot + p.vy * 0.25;
     p.cd = 0.4; p.want = 0; S.ultimo = p.eq; sKick();
   }
+  /* ---------- pases ---------- */
+  /* distancia de un punto a un segmento (para saber si un rival tapa la línea del pase) */
+  function distSeg(px, py, ax, ay, bx, by) {
+    var vx = bx - ax, vy = by - ay, l2 = vx * vx + vy * vy || 1, t = clamp(((px - ax) * vx + (py - ay) * vy) / l2, 0, 1);
+    return len(px - (ax + vx * t), py - (ay + vy * t));
+  }
+  /* el mejor compañero para recibir: libre, sin rivales en la línea y, si lo maneja una persona, hacia donde se mueve */
+  function mejorPase(p, humano) {
+    var fx = 0, fy = p.eq === 0 ? -1 : 1, mejor = null, ms = -1e9;
+    if (humano) {
+      var inp = inputVec();
+      if (inp.mag > 0.2) { fx = inp.x; fy = inp.y; } else { fx = Math.cos(p.face); fy = Math.sin(p.face); }
+    }
+    S.jug.forEach(function (j) {
+      if (j === p || j.eq !== p.eq) return;
+      var dx = j.x - p.x, dy = j.y - p.y, d = len(dx, dy);
+      if (d < 45 || d > 310) return;
+      var dot = (dx * fx + dy * fy) / d;
+      if (humano && dot < 0.3) return;
+      var av = p.eq === 0 ? p.y - j.y : j.y - p.y;          /* cuánto más adelante está */
+      var libre = 90, tapado = 0;
+      S.jug.forEach(function (o) {
+        if (o.eq === p.eq) return;
+        libre = Math.min(libre, len(o.x - j.x, o.y - j.y));
+        if (distSeg(o.x, o.y, p.x, p.y, j.x, j.y) < 24) tapado = 1;
+      });
+      var sc = (humano ? dot * 140 : av * 0.7) + libre * 0.9 - d * 0.15 - tapado * 120;
+      if (!humano && av < -30) sc -= 60;                    /* la computadora casi no pasa hacia atrás */
+      if (sc > ms) { ms = sc; mejor = j; }
+    });
+    return ms > -40 ? mejor : null;
+  }
+  function pasar(p, humano) {
+    var j = mejorPase(p, humano);
+    if (!j) return false;
+    var b = S.bola, tx = j.x + j.vx * 0.45, ty = j.y + j.vy * 0.45;
+    var dx = tx - b.x, dy = ty - b.y, d = len(dx, dy) || 1;
+    var pot = clamp(d * 1.1 + 60, 150, 370);
+    b.vx = dx / d * pot; b.vy = dy / d * pot;
+    p.face = Math.atan2(dy, dx); p.cd = 0.5; p.want = 0; S.ultimo = p.eq; S.pase = { eq: p.eq, to: j, de: p, t: 1.8 }; sKick();
+    return true;
+  }
   function alcance(p) { return len(S.bola.x - p.x, S.bola.y - p.y) < PR + BR + 9; }
 
   /* ---------- inteligencia de los jugadores ---------- */
@@ -472,11 +519,20 @@ h1 { font-family: var(--font-serif); font-size: 26px; line-height: 1.1; margin: 
     var mios = S.jug.filter(function (j) { return j.eq === eq; });
     var cerca = mios[0], dmin = 1e9;
     mios.forEach(function (j) { var d = len(b.x - j.x, b.y - j.y) + (j.rol === 1 ? 24 : 0); if (d < dmin) { dmin = d; cerca = j; } });
+    var pasando = S.pase && S.pase.eq === eq && S.pase.t > 0;
+    if (pasando) cerca = S.pase.to;                          /* mientras viaja el pase, solo el receptor va por la pelota */
     var obj = { x: p.x, y: p.y }, rap = vel;
-    if (cerca === p) {
+    if (pasando && S.pase.to === p) {
+      obj = { x: b.x + b.vx * 0.28, y: b.y + b.vy * 0.28 }; rap = vel * 1.15;
+    } else if (cerca === p) {
       var d = len(b.x - p.x, b.y - p.y);
       if (d < PR + BR + 9) {
         var dm = Math.abs(p.y - metaY);
+        /* si lo marcan o ve a alguien libre, se la pasa a un compañero */
+        if (p.cd <= 0 && S.n > 1 && dm > 150) {
+          var presion = S.jug.some(function (o) { return o.eq !== eq && len(o.x - p.x, o.y - p.y) < 54; });
+          if (Math.random() < (presion ? 0.07 : 0.008) && pasar(p, false)) return { x: 0, y: 0 };
+        }
         if (p.cd <= 0 && dm < 250 && Math.random() < 0.07) {
           /* tiro al arco con un poco de error según el nivel */
           var tx = CX + rnd(-MOUTH, MOUTH) * (0.6 + err * 2), a0 = Math.atan2(metaY - b.y, tx - b.x) + rnd(-err, err) * 0.5;
@@ -513,6 +569,15 @@ h1 { font-family: var(--font-serif); font-size: 26px; line-height: 1.1; margin: 
       obj = { x: clamp(CX + (CX - b.x) * 0.6, L + 36, R - 36), y: clamp(b.y + adelante * 110, GT + 80, GB - 80) };
       rap = vel * 0.8;
     }
+    /* los que no van por la pelota se separan entre sí para ofrecerse como pase */
+    if (cerca !== p) {
+      mios.forEach(function (m) {
+        if (m === p) return;
+        var ex = obj.x - m.x, ey = obj.y - m.y, ed = len(ex, ey);
+        if (ed < 58 && ed > 0.01) { obj.x += ex / ed * (58 - ed) * 0.8; obj.y += ey / ed * (58 - ed) * 0.8; }
+      });
+      obj.x = clamp(obj.x, L + 24, R - 24); obj.y = clamp(obj.y, GT + 24, GB - 24);
+    }
     var dx = obj.x - p.x, dy = obj.y - p.y, dl = len(dx, dy);
     if (dl < 5) return { x: 0, y: 0 };
     var k = Math.min(1, dl / 26);
@@ -527,17 +592,25 @@ h1 { font-family: var(--font-serif); font-size: 26px; line-height: 1.1; margin: 
     if (S.fase === "juego") {
       /* a quién maneja el humano: al más cercano a la pelota, sin cambiar a cada rato */
       S.ctrlLock -= dt;
+      if (S.pase) { S.pase.t -= dt; if (S.pase.t <= 0) S.pase = null; }
+      /* cuando el pase es de mi equipo, paso a manejar a quien lo va a recibir */
+      if (S.pase && S.pase.eq === 0) { var ri = S.jug.indexOf(S.pase.to); if (ri >= 0 && ri !== S.ctrl) { S.ctrl = ri; S.ctrlLock = 0.6; } }
       var mejor = 0, dm = 1e9, dact = 1e9;
       for (var h0 = 0; h0 < S.n; h0++) { var dd = len(b.x - S.jug[h0].x, b.y - S.jug[h0].y); if (dd < dm) { dm = dd; mejor = h0; } if (h0 === S.ctrl) dact = dd; }
       if (mejor !== S.ctrl && S.ctrlLock <= 0 && dact - dm > 16) { S.ctrl = mejor; S.ctrlLock = 0.45; }
       var inp = inputVec();
       if (kickAsk > 0) kickAsk -= dt;
+      if (passAsk > 0) passAsk -= dt;
       for (var i = 0; i < S.jug.length; i++) {
         var p = S.jug[i], want;
         p.cd -= dt;
         if (i === S.ctrl) {
           want = { x: inp.x * 118 * inp.mag, y: inp.y * 118 * inp.mag };
           if (inp.mag > 0.05) p.face = Math.atan2(inp.y, inp.x);
+          if (passAsk > 0 && p.cd <= 0 && alcance(p)) {
+            if (!pasar(p, true)) patear(p, 230, false);       /* sin compañero a la vista: despeja suave hacia donde miras */
+            passAsk = 0; kickAsk = 0;
+          }
           if (kickAsk > 0) p.want = kickAsk;
           if (p.want > 0) { p.want -= dt; if (p.cd <= 0 && alcance(p)) { patear(p, 390, true); kickAsk = 0; } }
         } else { want = pensar(p, i); if (want.x || want.y) p.face = Math.atan2(want.y, want.x); }
@@ -588,6 +661,7 @@ h1 { font-family: var(--font-serif); font-size: 26px; line-height: 1.1; margin: 
             var sp = len(pj.vx, pj.vy);
             if (sp > 8) { b.vx += (pj.vx * 1.18 - b.vx) * 0.35; b.vy += (pj.vy * 1.18 - b.vy) * 0.35; }
             S.ultimo = pj.eq;
+            if (S.pase && pj !== S.pase.de && (pj === S.pase.to || pj.eq !== S.pase.eq)) S.pase = null;
           }
         }
         /* los pies no la sacan de la cancha ni la meten en la pared */
@@ -620,7 +694,7 @@ h1 { font-family: var(--font-serif); font-size: 26px; line-height: 1.1; margin: 
   function reanudar() {
     $("gol").classList.remove("on");
     if (S.marc[0] >= S.meta || S.marc[1] >= S.meta) { terminar(); return; }
-    posiciones();
+    posiciones(); S.pase = null;
     S.fase = "juego"; S.ctrl = 0; S.ctrlLock = 0.2; kickAsk = 0;
     setStatus("Saca <b>" + EQUIPOS[S.saca].nombre + "</b>");
     setTimeout(function () { if (S && S.fase === "juego") setStatus(""); }, 1800);
@@ -704,7 +778,7 @@ h1 { font-family: var(--font-serif); font-size: 26px; line-height: 1.1; margin: 
 
   function inicio() {
     var o = $("overlay");
-    o.innerHTML = '<div class="card" role="dialog" aria-modal="true" aria-labelledby="it"><h2 id="it">Fútbol callejero</h2><p>Dos contra dos en la calle del barrio. Tú juegas con <b>Maní</b> y tu compañero te ayuda. El arco son <b>dos cauchos</b>: mete la pelota por el medio.</p><p>Arrastra el dedo para correr. Toca la cancha o el botón para patear.</p><button class="btn big" id="jugar" type="button">¡Jugar!</button></div>';
+    o.innerHTML = '<div class="card" role="dialog" aria-modal="true" aria-labelledby="it"><h2 id="it">Fútbol callejero</h2><p>Cinco contra cinco en la calle del barrio. Tú juegas con <b>Maní</b> y tus cuatro compañeros se pasan la pelota contigo. El arco son <b>dos cauchos</b>: mete la pelota por el medio.</p><p>Arrastra el dedo para correr. <b>¡Patear!</b> para tirar y <b>¡Pase!</b> para dársela a un compañero.</p><button class="btn big" id="jugar" type="button">¡Jugar!</button></div>';
     o.hidden = false;
     $("jugar").onclick = function () { o.hidden = true; audio(); nuevoPartido(); };
     $("jugar").focus();
@@ -713,7 +787,7 @@ h1 { font-family: var(--font-serif); font-size: 26px; line-height: 1.1; margin: 
 
   dibujarFondo(); ajustarCanvas();
   window.addEventListener("resize", ajustarCanvas);
-  if (window.__fast) { /* pruebas automáticas: sin pantalla de inicio */ nuevoPartido(); window.__fut = { S: function () { return S; }, paso: paso, nuevo: nuevoPartido, gol: gol, TIRES: TIRES, patear: patear, setKick: function () { kickAsk = 0.18; } }; }
+  if (window.__fast) { /* pruebas automáticas: sin pantalla de inicio */ nuevoPartido(); window.__fut = { S: function () { return S; }, paso: paso, nuevo: nuevoPartido, gol: gol, TIRES: TIRES, patear: patear, setKick: function () { kickAsk = 0.18; }, pasar: pasar }; }
   else inicio();
   raf = requestAnimationFrame(bucle);
 })();
