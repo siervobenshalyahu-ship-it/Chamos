@@ -18,6 +18,7 @@ sealed interface RoomListEvent {
     data object DismissNewNotificationSoundBanner : RoomListEvent
     data object DismissSwipeAvatarBanner : RoomListEvent
     data object ToggleSearchResults : RoomListEvent
+    data class EnviarPunito(val roomId: io.element.android.libraries.matrix.api.core.RoomId) : RoomListEvent
     data class ShowContextMenu(val roomSummary: RoomListRoomSummary) : RoomListEvent
 
     data class AcceptInvite(val roomSummary: RoomListRoomSummary) : RoomListEvent

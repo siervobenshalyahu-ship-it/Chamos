@@ -125,6 +125,7 @@ internal fun RoomSummaryRow(
                     onLongClick = { eventSink(RoomListEvent.ShowContextMenu(room)) },
                     showUnreadCount = showUnreadCount,
                     showAllActivity = showAllActivity,
+                    onPunito = { eventSink(RoomListEvent.EnviarPunito(room.roomId)) },
                 )
             }
             RoomSummaryDisplayType.KNOCKED -> {

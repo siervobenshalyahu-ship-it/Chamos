@@ -149,6 +149,17 @@ class RoomListPresenter(
                     announcementService.onAnnouncementDismissed(Announcement.SwipeAvatarToSwitchAccount)
                 }
                 RoomListEvent.ToggleSearchResults -> searchState.eventSink(RoomListSearchEvent.ToggleSearchVisibility)
+                is RoomListEvent.EnviarPunito -> coroutineScope.launch {
+                    // Chamos: puñito, un toque que llega como vibración al otro teléfono
+                    client.getJoinedRoom(event.roomId)?.use { room ->
+                        room.liveTimeline.sendMessage(
+                            body = io.element.android.libraries.push.api.ChamosPunito.MENSAJE,
+                            htmlBody = null,
+                            intentionalMentions = emptyList(),
+                            asPlainText = true,
+                        )
+                    }
+                }
                 is RoomListEvent.ShowContextMenu -> {
                     coroutineScope.showContextMenu(event, contextMenu)
                 }

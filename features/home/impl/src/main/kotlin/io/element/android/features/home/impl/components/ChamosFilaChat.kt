@@ -12,6 +12,7 @@ import io.element.android.libraries.designsystem.theme.ChamosNeonAzul
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -67,8 +68,10 @@ internal fun ChamosFilaChat(
     onLongClick: (RoomListRoomSummary) -> Unit,
     showUnreadCount: Boolean,
     showAllActivity: Boolean,
+    onPunito: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    val haptico = androidx.compose.ui.platform.LocalHapticFeedback.current
     val forma = RoundedCornerShape(20.dp)
     val sinLeer = room.hasNewContent
     Row(
@@ -189,6 +192,22 @@ internal fun ChamosFilaChat(
                         }
                     }
                 }
+            }
+        }
+        if (!room.isSpace) {
+            Spacer(modifier = Modifier.width(6.dp))
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .border(BorderStroke(1.dp, DegradadoNeon), CircleShape)
+                    .clickable {
+                        haptico.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                        onPunito()
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(text = "\uD83D\uDC4A", style = estiloChamos(22, FontWeight.Normal), color = Color.Unspecified)
             }
         }
     }
