@@ -1,0 +1,25 @@
+name: Marcar versión como Latest
+# Pone la release que elijas como "Latest" (la que baja la página y revisa la app para actualizar).
+on:
+  workflow_dispatch:
+    inputs:
+      etiqueta:
+        description: "Etiqueta de la release (ejemplo: V2.1.55)"
+        default: "V2.1.55"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  marcar:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Marcar como Latest
+        run: |
+          id=$(gh api "repos/$REPO/releases/tags/${{ inputs.etiqueta }}" -q .id)
+          gh api -X PATCH "repos/$REPO/releases/$id" -f make_latest=true -q '"Latest: " + .tag_name'
+          gh api "repos/$REPO/releases/latest" -q '"Ahora el Latest es: " + .tag_name + " (" + (.assets[0].size/1048576|floor|tostring) + " MB)"'
