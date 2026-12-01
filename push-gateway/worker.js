@@ -113,6 +113,34 @@ async function sendToDevice(sa, accessToken, n, device) {
   return "error";
 }
 
+// ---- Aviso de versión obsoleta (firma antigua): apagado hasta que se active en la tabla config (aviso_firma = 1) ----
+let avisoFirmaCache = { v: 0, hasta: 0 };
+async function avisoObsoleta(env, sa, accessToken, pushkey) {
+  try {
+    const ahora = Date.now();
+    if (ahora > avisoFirmaCache.hasta) {
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS config (k TEXT PRIMARY KEY, v TEXT)").run();
+      const f = await env.DB.prepare("SELECT v FROM config WHERE k = 'aviso_firma'").first();
+      avisoFirmaCache = { v: f && f.v === "1" ? 1 : 0, hasta: ahora + 60000 };
+    }
+    if (!avisoFirmaCache.v) return;
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS aviso_firma (pushkey TEXT PRIMARY KEY, ts INTEGER)").run();
+    // las apps nuevas (firma nueva) se registran en puno_tokens; las viejas nunca aparecen ahí
+    const nueva = await env.DB.prepare("SELECT 1 AS x FROM puno_tokens WHERE fcm = ?1 LIMIT 1").bind(pushkey).first().catch(() => null);
+    if (nueva) return;
+    const previo = await env.DB.prepare("SELECT ts FROM aviso_firma WHERE pushkey = ?1").bind(pushkey).first();
+    if (previo && ahora - previo.ts < 24 * 3600 * 1000) return;
+    await env.DB.prepare("INSERT INTO aviso_firma (pushkey, ts) VALUES (?1, ?2) ON CONFLICT(pushkey) DO UPDATE SET ts = excluded.ts").bind(pushkey, ahora).run();
+    const titulo = (await env.DB.prepare("SELECT v FROM config WHERE k = 'aviso_titulo'").first() || {}).v || "Chamos: instala la nueva versión";
+    const texto = (await env.DB.prepare("SELECT v FROM config WHERE k = 'aviso_texto'").first() || {}).v || "Tu versión de Chamos es obsoleta y ya no recibe actualizaciones. Desinstálala e instala la nueva desde chamos.pages.dev. Tu cuenta sigue siendo la misma.";
+    await fetch("https://fcm.googleapis.com/v1/projects/" + sa.project_id + "/messages:send", {
+      method: "POST",
+      headers: { authorization: "Bearer " + accessToken, "content-type": "application/json" },
+      body: JSON.stringify({ message: { token: pushkey, notification: { title: titulo, body: texto }, android: { priority: "HIGH", ttl: "86400s", notification: { tag: "chamos_obsoleta" } } } }),
+    });
+  } catch (e) { console.error("aviso obsoleta", e); }
+}
+
 async function handleNotify(request, env) {
   const raw = await request.text();
   if (raw.length > MAX_BODY_BYTES) return json({ error: "Cuerpo demasiado grande" }, 413);
@@ -134,6 +162,7 @@ async function handleNotify(request, env) {
     if (!device || typeof device.pushkey !== "string" || !device.pushkey) continue;
     const result = await sendToDevice(sa, accessToken, n, device);
     if (result === "rejected") rejected.push(device.pushkey);
+    if (result === "ok") await avisoObsoleta(env, sa, accessToken, device.pushkey);
     if (result === "error") failed = true;
   }
   // 502: el servidor Matrix reintentará más tarde.
