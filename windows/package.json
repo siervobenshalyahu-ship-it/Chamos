@@ -14,7 +14,7 @@
     "appId": "com.chamos.windows",
     "productName": "Chamos",
     "directories": { "output": "dist" },
-    "files": ["main.js", "package.json", "webapp/**/*"],
+    "files": ["main.js", "package.json", "sello.png", "webapp/**/*"],
     "win": {
       "icon": "build/icon.ico",
       "target": [
