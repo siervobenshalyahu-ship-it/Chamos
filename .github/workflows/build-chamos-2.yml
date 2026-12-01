@@ -260,6 +260,9 @@ jobs:
       - name: Vincular número de teléfono (Chamos Cuentas)
         run: python3 chamos-repo/patches/numero.py chamos chamos-repo/patches "$(head -n1 chamos-repo/cuentas/servicio-url.txt 2>/dev/null || true)"
 
+      - name: Puñito 👊 al lado de cada chat (vibra en el otro teléfono)
+        run: python3 chamos-repo/patches/puno.py chamos chamos-repo/patches
+
       - name: Interruptor de búsqueda (solo Chamos / todos)
         run: python3 chamos-repo/patches/buscador.py chamos
 

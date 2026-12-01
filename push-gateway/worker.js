@@ -1580,6 +1580,67 @@ async function webLista(request, env) {
   const r = await env.DB.prepare("SELECT email, nombre, pais, primera, ultima, descargas FROM web_registros ORDER BY primera DESC LIMIT 500").all();
   return jsonCors({ total: r.results.length, registros: r.results });
 }
+// ---- Puñito 👊: un toque y al otro teléfono le llega una vibración (sin mensaje, sin sonido) ----
+async function punoTablas(env) {
+  await env.DB.batch([
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS puno_tokens (user_id TEXT, fcm TEXT, ts INTEGER, PRIMARY KEY (user_id, fcm))"),
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS puno_limite (clave TEXT PRIMARY KEY, ts INTEGER)"),
+  ]);
+}
+async function punoRegistrar(request, env) {
+  const quien = await videoAuth(request);
+  if (!quien) return jsonCors({ error: "Sesion no valida" }, 401);
+  let d; try { d = JSON.parse(await request.text()); } catch { return jsonCors({ error: "JSON invalido" }, 400); }
+  const fcm = String(d.fcm || "").slice(0, 400);
+  if (fcm.length < 20) return jsonCors({ error: "Falta el token" }, 400);
+  await punoTablas(env);
+  const ahora = Date.now();
+  await env.DB.prepare("INSERT INTO puno_tokens (user_id, fcm, ts) VALUES (?1, ?2, ?3) ON CONFLICT(user_id, fcm) DO UPDATE SET ts = excluded.ts").bind(quien, fcm, ahora).run();
+  // un token solo vale para una persona (si el teléfono cambia de cuenta) y se guardan máximo 5 por persona
+  await env.DB.prepare("DELETE FROM puno_tokens WHERE fcm = ?1 AND user_id != ?2").bind(fcm, quien).run();
+  await env.DB.prepare("DELETE FROM puno_tokens WHERE user_id = ?1 AND fcm NOT IN (SELECT fcm FROM puno_tokens WHERE user_id = ?1 ORDER BY ts DESC LIMIT 5)").bind(quien).run();
+  return jsonCors({ ok: true });
+}
+async function punoEnviar(request, env) {
+  const auth = request.headers.get("authorization") || "";
+  const w = await fetch("https://matrix-client.matrix.org/_matrix/client/v3/account/whoami", { headers: { authorization: auth } });
+  if (!w.ok) return jsonCors({ error: "Sesion no valida" }, 401);
+  const yo = (await w.json()).user_id || "";
+  let d; try { d = JSON.parse(await request.text()); } catch { return jsonCors({ error: "JSON invalido" }, 400); }
+  const sala = String(d.room_id || "").slice(0, 200);
+  if (!/^![^\s]+$/.test(sala)) return jsonCors({ error: "Sala no valida" }, 400);
+  await punoTablas(env);
+  const ahora = Date.now();
+  const clave = yo + "|" + sala;
+  const previo = await env.DB.prepare("SELECT ts FROM puno_limite WHERE clave = ?1").bind(clave).first();
+  if (previo && ahora - previo.ts < 3000) return jsonCors({ error: "Espera un momento" }, 429);
+  await env.DB.prepare("INSERT INTO puno_limite (clave, ts) VALUES (?1, ?2) ON CONFLICT(clave) DO UPDATE SET ts = excluded.ts").bind(clave, ahora).run();
+  if (Math.random() < 0.02) await env.DB.prepare("DELETE FROM puno_limite WHERE ts < ?1").bind(ahora - 3600000).run();
+  // quién está en la sala (con la propia sesión: así solo se puede mandar a salas donde uno está)
+  const m = await fetch("https://matrix-client.matrix.org/_matrix/client/v3/rooms/" + encodeURIComponent(sala) + "/joined_members", { headers: { authorization: auth } });
+  if (!m.ok) return jsonCors({ error: "No estas en esa sala" }, 403);
+  const miembros = (await m.json()).joined || {};
+  const ids = Object.keys(miembros).filter((u) => u !== yo);
+  if (!ids.length) return jsonCors({ ok: true, enviados: 0 });
+  if (ids.length > 30) return jsonCors({ error: "Chat muy grande" }, 400);
+  const nombre = String((miembros[yo] && miembros[yo].display_name) || yo.replace(/^@/, "").split(":")[0]).slice(0, 40);
+  const q = await env.DB.prepare("SELECT user_id, fcm FROM puno_tokens WHERE user_id IN (" + ids.map(() => "?").join(",") + ")").bind(...ids).all();
+  const tokens = q.results || [];
+  if (!tokens.length) return jsonCors({ ok: true, enviados: 0 });
+  const sa = loadServiceAccount(env);
+  const at = await getAccessToken(sa);
+  let enviados = 0;
+  await Promise.all(tokens.map(async (t) => {
+    const r = await fetch("https://fcm.googleapis.com/v1/projects/" + sa.project_id + "/messages:send", {
+      method: "POST",
+      headers: { authorization: "Bearer " + at, "content-type": "application/json" },
+      body: JSON.stringify({ message: { token: t.fcm, data: { chamos_puno: "1", room_id: sala, de: nombre }, android: { priority: "HIGH", ttl: "30s" } } }),
+    });
+    if (r.ok) enviados++;
+    else if (r.status === 404 || /UNREGISTERED|INVALID_ARGUMENT/.test(await r.text())) await env.DB.prepare("DELETE FROM puno_tokens WHERE fcm = ?1").bind(t.fcm).run();
+  }));
+  return jsonCors({ ok: true, enviados });
+}
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -1668,6 +1729,12 @@ export default {
     }
     if (url.pathname === "/bots/ahora" && request.method === "POST") {
       try { return await botsAhora(request, env, url); } catch (e) { console.error(e); return jsonCors({ error: String(e.message || e) }, 500); }
+    }
+    if (url.pathname === "/puno/registrar" && request.method === "POST") {
+      try { return await punoRegistrar(request, env); } catch (e) { console.error(e); return jsonCors({ error: String(e.message || e) }, 500); }
+    }
+    if (url.pathname === "/puno" && request.method === "POST") {
+      try { return await punoEnviar(request, env); } catch (e) { console.error(e); return jsonCors({ error: String(e.message || e) }, 500); }
     }
     if (url.pathname === "/_matrix/push/v1/notify") {
       if (request.method !== "POST") return json({ error: "Usa POST" }, 405);
