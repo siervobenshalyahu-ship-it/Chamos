@@ -42,7 +42,10 @@ jobs:
         run: |
           test -s pausa/releases-pausadas.tsv || { echo "No hay lista de releases pausadas"; exit 1; }
           n=0
+          # De la más vieja a la más nueva: así la más nueva queda como "Latest" y no una versión antigua.
+          tac pausa/releases-pausadas.tsv > pausa/orden.tmp
           while IFS=$'\t' read -r id tag; do
             gh api -X PATCH "repos/$REPO/releases/$id" -F draft=false -q '.tag_name' >/dev/null && n=$((n+1)) || echo "No se pudo reanudar $tag"
-          done < pausa/releases-pausadas.tsv
+          done < pausa/orden.tmp
+          rm -f pausa/orden.tmp
           echo "Reanudadas: $n"
