@@ -198,7 +198,7 @@ async function handleNotify(request, env) {
 const CORS = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "POST, GET, HEAD, OPTIONS",
-  "access-control-allow-headers": "content-type, x-clave, authorization, range",
+  "access-control-allow-headers": "content-type, x-clave, authorization, range, x-chamos-app, x-chamos-fr",
 };
 const jsonCors = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json", ...CORS } });
@@ -1419,6 +1419,31 @@ function soloRelease(request, env, url) {
   return deApp && request.headers.get("x-chamos-app") !== "com.chamos.app";
 }
 
+// ---- Funciones solo para la firma nueva ----
+// Las apps con la firma nueva (2.1.58 en adelante) mandan x-chamos-fr: 2. Las viejas no, y se quedan sin las funciones del worker.
+// Se apaga con config bloquear_firma_vieja = 0. No se tocan: la web, las descargas, los bots, las notificaciones, /e, /app/estado, /puno ni /juego.
+const OBSOLETA = { error: "Esta versión de Chamos quedó obsoleta y ya no tiene servicio. Desinstálala e instala la nueva desde la página oficial de Chamos." };
+let bloqueoCache = { v: 1, hasta: 0 };
+async function firmaVieja(request, env, url) {
+  const p = url.pathname, m = request.method;
+  const deApp = (p.startsWith("/v/") && m === "POST") || p === "/seguir" || p.startsWith("/video/") || p.startsWith("/estado/") || p.startsWith("/telefono/") || p === "/dolar";
+  if (!deApp || m === "OPTIONS") return false;
+  if (request.headers.get("x-chamos-fr") === "2") return false;
+  try {
+    const ahora = Date.now();
+    if (ahora > bloqueoCache.hasta) {
+      let v = 1;
+      if (env.DB) {
+        await env.DB.prepare("CREATE TABLE IF NOT EXISTS config (k TEXT PRIMARY KEY, v TEXT)").run();
+        const f = await env.DB.prepare("SELECT v FROM config WHERE k = 'bloquear_firma_vieja'").first();
+        v = f && f.v === "0" ? 0 : 1;
+      }
+      bloqueoCache = { v, hasta: ahora + 60000 };
+    }
+  } catch (e) { console.error("firmaVieja", e); }
+  return !!bloqueoCache.v;
+}
+
 // Registro de la página web: nombre + correo para poder descargar la app. El enlace de descarga pasa por aquí
 // (firmado y con vencimiento) y el Worker entrega el APK de GitHub. Secreto: WEB_SECRET (o ADMIN_KEY si no existe).
 const APK_URL = "https://github.com/siervobenshalyahu-ship-it/Chamos/releases/latest/download/Chamos.apk";
@@ -1711,6 +1736,7 @@ export default {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     if (soloRelease(request, env, url)) return jsonCors(CERRADA, 426);
+    if (await firmaVieja(request, env, url)) return jsonCors(OBSOLETA, 426);
     if (url.pathname === "/web/registro" && request.method === "POST") {
       try { return await webRegistro(request, env); } catch (e) { console.error(e); return jsonCors({ error: String(e.message || e) }, 500); }
     }
