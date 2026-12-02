@@ -1,0 +1,65 @@
+name: Publicar el worker de Chamos (chamos-push)
+# Sube push-gateway/worker.js a Cloudflare conservando todo lo que ya tiene el worker
+# (base de datos, claves secretas, almacenamiento). Si la prueba final falla, vuelve a la versión anterior.
+# Necesita dos secretos del repositorio: CLOUDFLARE_API_TOKEN (permiso "Workers Scripts: Edit") y CLOUDFLARE_ACCOUNT_ID.
+on:
+  workflow_dispatch:
+    inputs:
+      nombre:
+        description: "Nombre del worker en Cloudflare"
+        default: "chamos-push"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    env:
+      CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      NOMBRE: ${{ inputs.nombre }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Revisar secretos
+        run: |
+          [ -n "$CF_TOKEN" ] && [ -n "$CF_ACCOUNT" ] || { echo "::error::Faltan los secretos CLOUDFLARE_API_TOKEN y/o CLOUDFLARE_ACCOUNT_ID"; exit 1; }
+          node --check push-gateway/worker.js
+      - name: Guardar la versión actual y sus ajustes
+        run: |
+          API="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts/$NOMBRE"
+          curl -fsS -H "Authorization: Bearer $CF_TOKEN" "$API/settings" > ajustes.json
+          jq -e '.success == true' ajustes.json >/dev/null
+          curl -fsS -H "Authorization: Bearer $CF_TOKEN" "$API/content/v2" -o anterior.js
+          echo "Guardado: $(wc -c < anterior.js) bytes del worker actual"
+          jq '{compat: .result.compatibility_date, flags: .result.compatibility_flags, uso: .result.usage_model}' ajustes.json
+      - name: Subir el worker nuevo
+        run: |
+          API="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts/$NOMBRE"
+          subir() {
+            ARCH="$1"
+            jq -n --slurpfile a ajustes.json '{
+              main_module: "worker.js",
+              compatibility_date: ($a[0].result.compatibility_date // "2024-11-01"),
+              compatibility_flags: ($a[0].result.compatibility_flags // []),
+              keep_bindings: ["ai","analytics_engine","assets","browser","d1","data_blob","durable_object_namespace","dispatch_namespace","hyperdrive","json","kv_namespace","mtls_certificate","plain_text","queue","r2_bucket","secret_text","service","tail_consumer","text_blob","vectorize","version_metadata","wasm_module"]
+            }' > metadatos.json
+            curl -fsS -X PUT -H "Authorization: Bearer $CF_TOKEN" \
+              -F "metadata=@metadatos.json;type=application/json" \
+              -F "worker.js=@$ARCH;filename=worker.js;type=application/javascript+module" "$API" | jq '{success, errors}'
+          }
+          subir push-gateway/worker.js
+      - name: Probar el worker nuevo
+        run: |
+          sleep 8
+          R=$(curl -sS "https://chamos-push.siervodeyhwh57.workers.dev/app/estado" || true)
+          echo "Respuesta: $R"
+          echo "$R" | jq -e 'has("min") and has("firmas")' >/dev/null && echo "WORKER NUEVO FUNCIONANDO" || { echo "FALLÓ: volviendo a la versión anterior"; echo "fallo=1" >> "$GITHUB_ENV"; }
+      - name: Volver a la versión anterior si falló
+        if: ${{ env.fallo == '1' }}
+        run: |
+          API="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts/$NOMBRE"
+          jq -n --slurpfile a ajustes.json '{main_module:"worker.js",compatibility_date:($a[0].result.compatibility_date // "2024-11-01"),compatibility_flags:($a[0].result.compatibility_flags // []),keep_bindings:["ai","analytics_engine","assets","browser","d1","data_blob","durable_object_namespace","dispatch_namespace","hyperdrive","json","kv_namespace","mtls_certificate","plain_text","queue","r2_bucket","secret_text","service","tail_consumer","text_blob","vectorize","version_metadata","wasm_module"]}' > metadatos.json
+          curl -fsS -X PUT -H "Authorization: Bearer $CF_TOKEN" -F "metadata=@metadatos.json;type=application/json" -F "worker.js=@anterior.js;filename=worker.js;type=application/javascript+module" "$API" | jq '{success, errors}'
+          exit 1
