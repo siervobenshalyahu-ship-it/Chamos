@@ -21,6 +21,7 @@ object ChamosFirma {
 
     @Suppress("DEPRECATION")
     fun verificar(activity: Activity): Boolean {
+        var huellas: List<String> = emptyList()
         val ok = try {
             val pm = activity.packageManager
             val firmas = if (Build.VERSION.SDK_INT >= 28) {
@@ -29,14 +30,17 @@ object ChamosFirma {
             } else {
                 pm.getPackageInfo(activity.packageName, PackageManager.GET_SIGNATURES).signatures
             }
-            firmas?.any { f ->
+            huellas = firmas?.map { f ->
                 MessageDigest.getInstance("SHA-256").digest(f.toByteArray())
-                    .joinToString("") { "%02x".format(it) } in OFICIALES
-            } == true
+                    .joinToString("") { "%02x".format(it) }
+            }.orEmpty()
+            huellas.any { it in OFICIALES }
         } catch (e: Exception) {
             false
         }
         avisarInstalacion(activity, ok)
+        // Interruptor remoto: si esta versión o esta firma fue retirada, la app queda fuera de servicio.
+        ChamosBloqueo.revisar(activity, huellas)
         if (!ok) {
             AlertDialog.Builder(activity)
                 .setTitle("Copia no oficial de Chamos")
@@ -94,5 +98,89 @@ object ChamosFirma {
             }.start()
         } catch (e: Exception) {
         }
+    }
+}
+
+/**
+ * Interruptor remoto de Chamos. El servidor (/app/estado) puede declarar obsoleta una versión (por número)
+ * o una firma (por huella). Esa copia muestra un aviso que no se puede cerrar y manda a la página oficial.
+ * Si no hay internet se mantiene el último estado conocido; nunca bloquea por un error de red.
+ */
+object ChamosBloqueo {
+    private const val PREFS = "chamos_bloqueo"
+    private const val URL_ESTADO = "https://chamos-push.siervodeyhwh57.workers.dev/app/estado"
+    private const val PAGINA = "https://chamos.pages.dev"
+
+    private fun menor(a: String, b: String): Boolean {
+        val x = a.split(Regex("[^0-9]+")).filter { it.isNotEmpty() }.map { it.toIntOrNull() ?: 0 }
+        val y = b.split(Regex("[^0-9]+")).filter { it.isNotEmpty() }.map { it.toIntOrNull() ?: 0 }
+        for (i in 0 until maxOf(x.size, y.size)) {
+            val p = x.getOrElse(i) { 0 }
+            val q = y.getOrElse(i) { 0 }
+            if (p != q) return p < q
+        }
+        return false
+    }
+
+    fun revisar(activity: Activity, huellas: List<String>) {
+        try {
+            val c = activity.applicationContext
+            val p = c.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
+            val version = c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: "0"
+            if (p.getBoolean("b", false)) mostrar(activity, p.getString("m", null), p.getString("u", null))
+            Thread {
+                try {
+                    val con = URL(URL_ESTADO).openConnection() as HttpURLConnection
+                    con.connectTimeout = 6000
+                    con.readTimeout = 6000
+                    val texto = try {
+                        if (con.responseCode !in 200..299) return@Thread
+                        con.inputStream.bufferedReader().use { it.readText() }
+                    } finally {
+                        con.disconnect()
+                    }
+                    val j = org.json.JSONObject(texto)
+                    val minimo = j.optString("min", "")
+                    val firmas = j.optJSONArray("firmas")
+                    val bloqueadas = (0 until (firmas?.length() ?: 0)).map { firmas!!.getString(it).lowercase() }
+                    val bloquear = (minimo.isNotEmpty() && menor(version, minimo)) || huellas.any { it in bloqueadas }
+                    val msg = j.optString("mensaje", "")
+                    val url = j.optString("url", "")
+                    p.edit().putBoolean("b", bloquear).putString("m", msg).putString("u", url).apply()
+                    if (bloquear) activity.runOnUiThread { mostrar(activity, msg, url) }
+                } catch (e: Exception) {
+                }
+            }.start()
+        } catch (e: Exception) {
+        }
+    }
+
+    private var abierto = false
+
+    private fun mostrar(activity: Activity, mensaje: String?, url: String?) {
+        if (abierto || activity.isFinishing) return
+        abierto = true
+        val texto = if (mensaje.isNullOrBlank())
+            "Esta versión de Chamos ya no funciona. Desinstálala y descarga la nueva desde la página oficial de Chamos. Para no perder tus chats cifrados, ten a la mano tu clave de recuperación."
+        else mensaje
+        val d = AlertDialog.Builder(activity)
+            .setTitle("Esta versión de Chamos quedó obsoleta")
+            .setMessage(texto)
+            .setCancelable(false)
+            .setPositiveButton("Abrir la página oficial", null)
+            .setNegativeButton("Salir") { _, _ -> activity.finishAffinity() }
+            .create()
+        d.setOnDismissListener { abierto = false }
+        d.setOnShowListener {
+            d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                try {
+                    activity.startActivity(
+                        android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(if (url.isNullOrBlank()) PAGINA else url)),
+                    )
+                } catch (e: Exception) {
+                }
+            }
+        }
+        d.show()
     }
 }

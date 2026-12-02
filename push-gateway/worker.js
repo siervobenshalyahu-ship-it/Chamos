@@ -1772,6 +1772,24 @@ export default {
     if (url.pathname === "/bots/ahora" && request.method === "POST") {
       try { return await botsAhora(request, env, url); } catch (e) { console.error(e); return jsonCors({ error: String(e.message || e) }, 500); }
     }
+    if (url.pathname === "/app/estado" && request.method === "GET") {
+      // Interruptor remoto: tabla config → min_version, firmas_bloqueadas (huellas separadas por coma), bloqueo_mensaje, bloqueo_url
+      try {
+        if (!env.DB) return jsonCors({ min: "", firmas: [] });
+        await env.DB.prepare("CREATE TABLE IF NOT EXISTS config (k TEXT PRIMARY KEY, v TEXT)").run();
+        const q = await env.DB.prepare("SELECT k, v FROM config WHERE k IN ('min_version','firmas_bloqueadas','bloqueo_mensaje','bloqueo_url')").all();
+        const c = {};
+        for (const r of (q.results || [])) c[r.k] = r.v;
+        const r = jsonCors({
+          min: String(c.min_version || "").slice(0, 20),
+          firmas: String(c.firmas_bloqueadas || "").split(",").map((x) => x.trim().toLowerCase()).filter((x) => /^[0-9a-f]{64}$/.test(x)),
+          mensaje: String(c.bloqueo_mensaje || "").slice(0, 400),
+          url: String(c.bloqueo_url || "").slice(0, 200),
+        });
+        r.headers.set("cache-control", "public, max-age=60");
+        return r;
+      } catch (e) { console.error(e); return jsonCors({ min: "", firmas: [] }); }
+    }
     if (url.pathname === "/puno/registrar" && request.method === "POST") {
       try { return await punoRegistrar(request, env); } catch (e) { console.error(e); return jsonCors({ error: String(e.message || e) }, 500); }
     }
