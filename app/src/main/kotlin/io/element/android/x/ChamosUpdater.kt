@@ -56,6 +56,13 @@ object ChamosUpdater {
         val prefs = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (instalarDescargaPendiente(activity)) return
         val now = System.currentTimeMillis()
+        // Si ya se sabe que hay una versión nueva, se vuelve a exigir en cada apertura (sin esperar la hora)
+        val tagPend = prefs.getString("nuevo_tag", null)
+        val urlPend = prefs.getString("nuevo_url", null)
+        if (!force && tagPend != null && urlPend != null && isNewer(tagPend, BuildConfig.VERSION_NAME)) {
+            activity.runOnUiThread { if (!activity.isFinishing) askToUpdate(activity, tagPend, urlPend) }
+            return
+        }
         if (!force && now - prefs.getLong(KEY_LAST_CHECK, 0L) < CHECK_EVERY_MS) return
         fun aviso(texto: String) {
             if (force) activity.runOnUiThread { Toast.makeText(activity, texto, Toast.LENGTH_LONG).show() }
@@ -89,6 +96,7 @@ object ChamosUpdater {
                 }
                 // Solo se descarga desde los releases del propio repositorio de Chamos.
                 if (!apkUrl.startsWith("https://github.com/$REPO/")) return@thread
+                prefs.edit().putString("nuevo_tag", tag).putString("nuevo_url", apkUrl).apply()
                 activity.runOnUiThread {
                     if (activity.isFinishing) return@runOnUiThread
                     askToUpdate(activity, tag, apkUrl)
@@ -115,9 +123,9 @@ object ChamosUpdater {
     private fun askToUpdate(activity: Activity, tag: String, url: String) {
         AlertDialog.Builder(activity)
             .setTitle("Nueva versión de Chamos")
-            .setMessage("Hay una versión nueva ($tag). Se instala encima de la que tienes, sin perder tus chats. ¿Actualizar ahora?")
+            .setMessage("Hay una versión nueva ($tag) y es obligatoria para seguir usando Chamos. Se instala encima de la que tienes, sin perder tus chats.")
+            .setCancelable(false)
             .setPositiveButton("Actualizar") { _, _ -> startDownload(activity, tag, url) }
-            .setNegativeButton("Más tarde", null)
             .show()
     }
 
@@ -144,9 +152,9 @@ object ChamosUpdater {
             if (activity.isFinishing) return@runOnUiThread
             AlertDialog.Builder(activity)
                 .setTitle("Chamos $tag está lista")
-                .setMessage("Ya se descargó la versión más reciente. ¿Quieres instalarla ahora? Se instala encima de la que tienes, sin perder tus chats.")
+                .setMessage("Ya se descargó la versión más reciente y es obligatoria. Se instala encima de la que tienes, sin perder tus chats.")
+                .setCancelable(false)
                 .setPositiveButton("Instalar") { _, _ -> abrirInstalador(activity, uri) }
-                .setNegativeButton("Más tarde", null)
                 .show()
         }
         return true
