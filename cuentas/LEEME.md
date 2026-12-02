@@ -49,7 +49,7 @@ Nota: la dirección de federación de matrix.org (`matrix-federation.matrix.org`
 
 ## Conectar la app
 Cuando el Worker esté publicado, escribe su dirección (una sola línea, con `https://`) en `cuentas/servicio-url.txt`,
-sube el cambio y genera una versión nueva con la acción "Chamos 2.0". Mientras ese archivo esté vacío, la pantalla
+sube el cambio y genera una versión nueva con la acción "Chamos (compilar desde la base propia)". Mientras ese archivo esté vacío, la pantalla
 «Número» de la app dice que el servidor todavía no está activado.
 
 En la app: botón **Número** (junto a Ajustes y Estilos) → *Vincular con Telegram* → compartir contacto en el bot → *Buscar mis contactos en Chamos*.
