@@ -288,7 +288,7 @@ jobs:
           MD
           git init -q -b base-propia
           git config user.name "Chamos"
-          git config user.email "chamos@users.noreply.github.com"
+          git config user.email "bot@chamos.invalid"
           git add -A
           git commit -q -m "Base propia de Chamos: Element X v26.10.1 con todos los parches de Chamos aplicados"
           git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
