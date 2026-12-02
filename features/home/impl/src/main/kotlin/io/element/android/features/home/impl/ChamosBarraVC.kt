@@ -50,7 +50,7 @@ private data class ResumenVC(val likes: Int, val seguidores: Int, val compartido
 private suspend fun pedirResumen(): ResumenVC? = withContext(Dispatchers.IO) {
     try {
         val token = ChamosNumero.tokenSesion() ?: return@withContext null
-        val con = URL("https://chamos-push.siervodeyhwh57.workers.dev/video/resumen").openConnection().also { it.setRequestProperty("x-chamos-app", ChamosMarca.pkg) } as HttpURLConnection
+        val con = URL("https://chamos-push.siervodeyhwh57.workers.dev/video/resumen").openConnection().also { ChamosMarca.marcar(it) } as HttpURLConnection
         con.connectTimeout = 10000
         con.readTimeout = 10000
         con.setRequestProperty("Authorization", "Bearer $token")

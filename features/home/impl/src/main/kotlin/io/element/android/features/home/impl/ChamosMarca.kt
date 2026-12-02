@@ -4,4 +4,10 @@ package io.element.android.features.home.impl
 object ChamosMarca {
     @Volatile
     var pkg: String = "?"
+
+    /** Marca las llamadas al servidor de Chamos: la app y que es de la firma nueva. */
+    fun marcar(c: java.net.URLConnection) {
+        c.setRequestProperty("x-chamos-app", pkg)
+        c.setRequestProperty("x-chamos-fr", "2")
+    }
 }

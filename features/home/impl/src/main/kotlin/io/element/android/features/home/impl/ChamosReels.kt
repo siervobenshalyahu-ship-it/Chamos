@@ -115,7 +115,7 @@ internal suspend fun subirVideoChamos(archivo: java.io.File, horas: Int = 12): S
                 while (leido < buf.size) { val r = entrada.read(buf, leido, buf.size - leido); if (r < 0) break; leido += r }
                 while (!ok && intento < 3) {
                     intento++
-                    val con = java.net.URL("$URL_VIDEOS/$id/$i?h=$horas").openConnection().also { it.setRequestProperty("x-chamos-app", ChamosMarca.pkg) } as java.net.HttpURLConnection
+                    val con = java.net.URL("$URL_VIDEOS/$id/$i?h=$horas").openConnection().also { ChamosMarca.marcar(it) } as java.net.HttpURLConnection
                     try {
                         con.requestMethod = "POST"
                         con.doOutput = true
@@ -134,7 +134,7 @@ internal suspend fun subirVideoChamos(archivo: java.io.File, horas: Int = 12): S
                 if (!ok) return@withContext null
             }
         }
-        val fin = java.net.URL("$URL_VIDEOS/$id/fin?n=$n&h=$horas").openConnection().also { it.setRequestProperty("x-chamos-app", ChamosMarca.pkg) } as java.net.HttpURLConnection
+        val fin = java.net.URL("$URL_VIDEOS/$id/fin?n=$n&h=$horas").openConnection().also { ChamosMarca.marcar(it) } as java.net.HttpURLConnection
         fin.requestMethod = "POST"
         fin.setRequestProperty("Authorization", "Bearer $token")
         fin.connectTimeout = 20000

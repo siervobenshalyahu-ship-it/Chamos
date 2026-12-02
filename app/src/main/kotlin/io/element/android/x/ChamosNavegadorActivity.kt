@@ -408,7 +408,7 @@ button{padding:0 18px;border-radius:26px;border:0;background:#22D3EE;color:#0F15
   function leer(){
     try{
       var c=new AbortController();setTimeout(function(){c.abort()},8000);
-      fetch('https://chamos-push.siervodeyhwh57.workers.dev/dolar',{signal:c.signal})
+      fetch('https://chamos-push.siervodeyhwh57.workers.dev/dolar',{signal:c.signal,headers:{'x-chamos-fr':'2'}})
         .then(function(r){return r.json()}).then(poner).catch(function(){});
     }catch(e){}
   }

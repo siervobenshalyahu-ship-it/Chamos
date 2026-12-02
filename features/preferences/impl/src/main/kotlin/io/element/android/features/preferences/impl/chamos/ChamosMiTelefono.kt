@@ -74,7 +74,7 @@ object ChamosMiTelefono {
     }
 
     private fun llamar(metodo: String, ruta: String, cuerpo: JSONObject?, token: String?): Pair<Int, JSONObject?> {
-        val con = URL(BASE + ruta).openConnection() as HttpURLConnection
+        val con = URL(BASE + ruta).openConnection().also { it.setRequestProperty("x-chamos-fr", "2") } as HttpURLConnection
         return try {
             con.requestMethod = metodo
             con.connectTimeout = 15000

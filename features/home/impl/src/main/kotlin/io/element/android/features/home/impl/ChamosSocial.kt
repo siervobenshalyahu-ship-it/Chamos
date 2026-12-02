@@ -64,9 +64,9 @@ object ChamosSeguir {
         try {
             val token = ChamosNumero.tokenSesion() ?: return@withContext null
             val con = if (seguir == null) {
-                URL(URL_SEGUIR + "?u=" + java.net.URLEncoder.encode(autorId, "UTF-8")).openConnection().also { it.setRequestProperty("x-chamos-app", ChamosMarca.pkg) } as HttpURLConnection
+                URL(URL_SEGUIR + "?u=" + java.net.URLEncoder.encode(autorId, "UTF-8")).openConnection().also { ChamosMarca.marcar(it) } as HttpURLConnection
             } else {
-                (URL(URL_SEGUIR).openConnection().also { it.setRequestProperty("x-chamos-app", ChamosMarca.pkg) } as HttpURLConnection).apply {
+                (URL(URL_SEGUIR).openConnection().also { ChamosMarca.marcar(it) } as HttpURLConnection).apply {
                     requestMethod = "POST"
                     doOutput = true
                 }
@@ -261,7 +261,7 @@ object ChamosVideoSocial {
         scope.launch(Dispatchers.IO) {
             try {
                 val token = ChamosNumero.tokenSesion() ?: return@launch
-                val con = URL("https://chamos-push.siervodeyhwh57.workers.dev/video/accion").openConnection().also { it.setRequestProperty("x-chamos-app", ChamosMarca.pkg) } as HttpURLConnection
+                val con = URL("https://chamos-push.siervodeyhwh57.workers.dev/video/accion").openConnection().also { ChamosMarca.marcar(it) } as HttpURLConnection
                 con.requestMethod = "POST"
                 con.connectTimeout = 10000
                 con.readTimeout = 10000
@@ -291,7 +291,7 @@ object ChamosEstadoSocial {
     private suspend fun peticion(metodo: String, ruta: String, cuerpo: JSONObject?): String? = withContext(Dispatchers.IO) {
         try {
             val token = ChamosNumero.tokenSesion() ?: return@withContext null
-            val con = URL(BASE + ruta).openConnection().also { it.setRequestProperty("x-chamos-app", ChamosMarca.pkg) } as HttpURLConnection
+            val con = URL(BASE + ruta).openConnection().also { ChamosMarca.marcar(it) } as HttpURLConnection
             con.requestMethod = metodo
             con.connectTimeout = 10000
             con.readTimeout = 10000

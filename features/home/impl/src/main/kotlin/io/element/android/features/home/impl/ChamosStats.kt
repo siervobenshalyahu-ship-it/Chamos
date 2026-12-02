@@ -38,7 +38,7 @@ object ChamosStats {
     private fun enviar(json: JSONObject) {
         Thread {
             runCatching {
-                val con = URL(URL_EVENTOS).openConnection().also { it.setRequestProperty("x-chamos-app", ChamosMarca.pkg) } as HttpURLConnection
+                val con = URL(URL_EVENTOS).openConnection().also { ChamosMarca.marcar(it) } as HttpURLConnection
                 con.requestMethod = "POST"
                 con.connectTimeout = 8000
                 con.readTimeout = 8000
