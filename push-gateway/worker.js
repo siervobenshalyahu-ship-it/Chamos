@@ -142,6 +142,24 @@ async function avisoObsoleta(env, sa, accessToken, pushkey) {
   } catch (e) { console.error("aviso obsoleta", e); }
 }
 
+// ---- Corte de notificaciones a las apps con la firma vieja (se apaga con config cortar_firma_vieja = 0) ----
+let corteCache = { v: 1, hasta: 0 };
+async function esAppVieja(env, pushkey) {
+  try {
+    if (!env.DB) return false;
+    const ahora = Date.now();
+    if (ahora > corteCache.hasta) {
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS config (k TEXT PRIMARY KEY, v TEXT)").run();
+      const f = await env.DB.prepare("SELECT v FROM config WHERE k = 'cortar_firma_vieja'").first();
+      corteCache = { v: f && f.v === "0" ? 0 : 1, hasta: ahora + 60000 };
+    }
+    if (!corteCache.v) return false;
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS apps_nuevas (fcm TEXT PRIMARY KEY, ts INTEGER)").run();
+    const nueva = await env.DB.prepare("SELECT 1 AS x FROM apps_nuevas WHERE fcm = ?1 LIMIT 1").bind(pushkey).first();
+    return !nueva;
+  } catch (e) { console.error("esAppVieja", e); return false; }
+}
+
 async function handleNotify(request, env) {
   const raw = await request.text();
   if (raw.length > MAX_BODY_BYTES) return json({ error: "Cuerpo demasiado grande" }, 413);
@@ -161,9 +179,13 @@ async function handleNotify(request, env) {
   let failed = false;
   for (const device of devices.slice(0, MAX_DEVICES)) {
     if (!device || typeof device.pushkey !== "string" || !device.pushkey) continue;
+    // Firma vieja: no se le entregan los mensajes, solo el aviso de que está obsoleta.
+    if (await esAppVieja(env, device.pushkey)) {
+      await avisoObsoleta(env, sa, accessToken, device.pushkey);
+      continue;
+    }
     const result = await sendToDevice(sa, accessToken, n, device);
     if (result === "rejected") rejected.push(device.pushkey);
-    if (result === "ok") await avisoObsoleta(env, sa, accessToken, device.pushkey);
     if (result === "error") failed = true;
   }
   // 502: el servidor Matrix reintentará más tarde.
@@ -1431,11 +1453,12 @@ async function dominioRecibeCorreo(dom) {
   } catch (_) { return true; }
 }
 // ---- Pausa de códigos por correo (3 días): nadie recibe códigos de verificación hasta esta fecha ----
-const CODIGOS_PAUSADOS_HASTA = Date.UTC(2026, 11, 5, 4, 0, 0);
+// Descargas y códigos cerrados sin fecha de fin. Para abrirlos: poner false y publicar el worker.
+const DESCARGAS_CERRADAS = true;
 
 async function webRegistro(request, env) {
-  if (Date.now() < CODIGOS_PAUSADOS_HASTA) {
-    return jsonCors({ error: "Por unos días no se envían códigos de verificación. Si tienes Chamos instalado con la versión antigua, desinstálalo y vuelve a descargarlo desde esta página cuando se reanude (5 de diciembre)." }, 503);
+  if (DESCARGAS_CERRADAS) {
+    return jsonCors({ error: "Las descargas y los registros están cerrados por ahora. Si tienes una versión antigua de Chamos, ya no funciona: desinstálala y espera el aviso de la versión nueva." }, 503);
   }
   if (!env.DB) return jsonCors({ error: "Base de datos no configurada" }, 503);
   let d;
@@ -1693,6 +1716,9 @@ export default {
     }
     if (url.pathname === "/web/verificar" && request.method === "POST") {
       try { return await webVerificar(request, env); } catch (e) { console.error(e); return jsonCors({ error: String(e.message || e) }, 500); }
+    }
+    if (DESCARGAS_CERRADAS && (url.pathname === "/web/enlace" || url.pathname === "/web/apk")) {
+      return jsonCors({ error: "Las descargas están cerradas por ahora." }, 503);
     }
     if (url.pathname === "/web/enlace" && request.method === "POST") {
       try { return await webEnlace(request, env); } catch (e) { console.error(e); return jsonCors({ error: String(e.message || e) }, 500); }
