@@ -220,7 +220,7 @@ class DefaultNotificationCreator(
         return builder
             .setCategory(category)
             .setNumber(events.size)
-            .setOnlyAlertOnce(roomInfo.isUpdated || newEvents.isEmpty())
+            .setOnlyAlertOnce(!esPunito && (roomInfo.isUpdated || newEvents.isEmpty()))
             .setWhen(lastMessageTimestamp)
             // MESSAGING_STYLE sets title and content for API 16 and above devices.
             .setStyle(messagingStyle)
