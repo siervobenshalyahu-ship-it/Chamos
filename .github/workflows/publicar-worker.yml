@@ -54,9 +54,11 @@ jobs:
               compatibility_flags: ($a[0].result.compatibility_flags // []),
               keep_bindings: ["ai","analytics_engine","assets","browser","d1","data_blob","durable_object_namespace","dispatch_namespace","hyperdrive","json","kv_namespace","mtls_certificate","plain_text","queue","r2_bucket","secret_text","service","tail_consumer","text_blob","vectorize","version_metadata","wasm_module"]
             }' > metadatos.json
-            curl -fsS -X PUT -H "Authorization: Bearer $CF_TOKEN" \
+            curl -sS -o respuesta.json -w 'HTTP %{http_code}\n' -X PUT -H "Authorization: Bearer $CF_TOKEN" \
               -F "metadata=@metadatos.json;type=application/json" \
-              -F "worker.js=@$ARCH;filename=worker.js;type=application/javascript+module" "$API" | jq '{success, errors}'
+              -F "worker.js=@$ARCH;filename=worker.js;type=application/javascript+module" "$API"
+            echo "Respuesta de Cloudflare: $(jq -c '{success, errors}' respuesta.json 2>/dev/null || head -c 400 respuesta.json)"
+            jq -e '.success == true' respuesta.json >/dev/null
           }
           subir push-gateway/worker.js
       - name: Probar el worker nuevo
@@ -70,5 +72,6 @@ jobs:
         run: |
           API="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts/$NOMBRE"
           jq -n --slurpfile a ajustes.json '{main_module:"worker.js",compatibility_date:($a[0].result.compatibility_date // "2024-11-01"),compatibility_flags:($a[0].result.compatibility_flags // []),keep_bindings:["ai","analytics_engine","assets","browser","d1","data_blob","durable_object_namespace","dispatch_namespace","hyperdrive","json","kv_namespace","mtls_certificate","plain_text","queue","r2_bucket","secret_text","service","tail_consumer","text_blob","vectorize","version_metadata","wasm_module"]}' > metadatos.json
-          curl -fsS -X PUT -H "Authorization: Bearer $CF_TOKEN" -F "metadata=@metadatos.json;type=application/json" -F "worker.js=@anterior.js;filename=worker.js;type=application/javascript+module" "$API" | jq '{success, errors}'
+          curl -sS -o respuesta.json -w 'HTTP %{http_code}\n' -X PUT -H "Authorization: Bearer $CF_TOKEN" -F "metadata=@metadatos.json;type=application/json" -F "worker.js=@anterior.js;filename=worker.js;type=application/javascript+module" "$API"
+          echo "Respuesta de Cloudflare: $(jq -c '{success, errors}' respuesta.json 2>/dev/null || head -c 400 respuesta.json)"
           exit 1
