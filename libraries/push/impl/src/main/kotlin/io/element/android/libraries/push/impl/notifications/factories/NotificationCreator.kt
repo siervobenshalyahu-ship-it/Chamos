@@ -163,11 +163,13 @@ class DefaultNotificationCreator(
                 extras = Bundle().apply { putBoolean(ROOM_OPENED_FROM_NOTIFICATION, true) },
             )
         }
-        // Chamos: puñito (vibración)
-        events.forEach { io.element.android.libraries.push.api.ChamosPunito.vibrarSiEs(context, it.eventId.value, it.body) }
         val containsMissedCall = events.any { it.type == EventType.RTC_NOTIFICATION }
+        // Chamos: puñito (canal propio que vibra)
+        val esPunito = events.any { io.element.android.libraries.push.api.ChamosPunito.esPunito(it.body) }
         val channelId = if (containsMissedCall) {
             notificationChannels.getChannelForIncomingCall(false)
+        } else if (esPunito) {
+            io.element.android.libraries.push.api.ChamosPunito.canal(context)
         } else {
             notificationChannels.getChannelIdForMessage(
                 sessionId = roomInfo.sessionId,

@@ -1,33 +1,41 @@
 package io.element.android.libraries.push.api
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.Context
+import android.media.AudioAttributes
+import android.media.RingtoneManager
 import android.os.Build
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
 
 /** Chamos: puñito. Un toque que llega al otro teléfono como una vibración corta. */
 object ChamosPunito {
-    const val MENSAJE = "👊 Puñito"
+    const val MENSAJE = "\uD83D\uDC4A Puñito"
+    private const val CANAL = "CHAMOS_PUNITO_V1"
 
-    private val yaVibrados = LinkedHashSet<String>()
+    fun esPunito(cuerpo: String?): Boolean = cuerpo?.trim() == MENSAJE
 
-    /** Vibra una sola vez por evento (evita repetir cuando se reconstruye la notificación). */
-    @Synchronized
-    fun vibrarSiEs(context: Context, eventId: String, cuerpo: String?) {
-        if (cuerpo?.trim() != MENSAJE) return
-        if (!yaVibrados.add(eventId)) return
-        if (yaVibrados.size > 100) yaVibrados.remove(yaVibrados.first())
-        try {
-            val v: Vibrator? = if (Build.VERSION.SDK_INT >= 31) {
-                (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
-            } else {
-                @Suppress("DEPRECATION")
-                context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+    /**
+     * Canal propio del puñito: importancia alta, vibración corta pum-pum. La vibra el sistema al mostrar
+     * la notificación, así que funciona también con la app cerrada (una app en segundo plano no puede vibrar sola).
+     */
+    fun canal(context: Context): String {
+        if (Build.VERSION.SDK_INT >= 26) {
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (nm.getNotificationChannel(CANAL) == null) {
+                val c = NotificationChannel(CANAL, "Puñito", NotificationManager.IMPORTANCE_HIGH)
+                c.description = "Un toque que hace vibrar tu teléfono"
+                c.enableVibration(true)
+                c.vibrationPattern = longArrayOf(0, 120, 80, 220)
+                c.setSound(
+                    RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build(),
+                )
+                nm.createNotificationChannel(c)
             }
-            // toque seco y corto: pum-pum
-            v?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 90, 70, 140), -1))
-        } catch (_: Throwable) {
         }
+        return CANAL
     }
 }
