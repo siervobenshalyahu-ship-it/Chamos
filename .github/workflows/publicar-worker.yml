@@ -46,21 +46,25 @@ jobs:
       - name: Subir el worker nuevo
         run: |
           API="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts/$NOMBRE"
-          subir() {
-            ARCH="$1"
-            jq -n --slurpfile a ajustes.json '{
+          BIND='["ai","analytics_engine","assets","browser","d1","durable_object_namespace","dispatch_namespace","hyperdrive","json","kv_namespace","mtls_certificate","plain_text","queue","r2_bucket","secret_text","service","vectorize","version_metadata","wasm_module","data_blob","text_blob","tail_consumer"]'
+          for intento in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            jq -n --slurpfile a ajustes.json --argjson k "$BIND" '{
               main_module: "worker.js",
               compatibility_date: ($a[0].result.compatibility_date // "2024-11-01"),
               compatibility_flags: ($a[0].result.compatibility_flags // []),
-              keep_bindings: ["ai","analytics_engine","assets","browser","d1","data_blob","durable_object_namespace","dispatch_namespace","hyperdrive","json","kv_namespace","mtls_certificate","plain_text","queue","r2_bucket","secret_text","service","tail_consumer","text_blob","vectorize","version_metadata","wasm_module"]
-            }' > metadatos.json
+              keep_bindings: $k }' > metadatos.json
             curl -sS -o respuesta.json -w 'HTTP %{http_code}\n' -X PUT -H "Authorization: Bearer $CF_TOKEN" \
               -F "metadata=@metadatos.json;type=application/json" \
-              -F "worker.js=@$ARCH;filename=worker.js;type=application/javascript+module" "$API"
+              -F "worker.js=@push-gateway/worker.js;filename=worker.js;type=application/javascript+module" "$API"
             echo "Respuesta de Cloudflare: $(jq -c '{success, errors}' respuesta.json 2>/dev/null || head -c 400 respuesta.json)"
-            jq -e '.success == true' respuesta.json >/dev/null
-          }
-          subir push-gateway/worker.js
+            if jq -e '.success == true' respuesta.json >/dev/null 2>&1; then echo "Worker subido"; echo "$BIND" > bind.json; exit 0; fi
+            # Si Cloudflare no reconoce un tipo de la lista, se quita y se reintenta
+            MAL=$(jq -r '.errors[0].message // ""' respuesta.json | sed -n 's/.*unknown type \([a-z_0-9]*\).*/\1/p')
+            [ -n "$MAL" ] || exit 1
+            echo "Quitando tipo no reconocido: $MAL"
+            BIND=$(echo "$BIND" | jq -c --arg m "$MAL" 'map(select(. != $m))')
+          done
+          exit 1
       - name: Probar el worker nuevo
         run: |
           sleep 8
@@ -71,7 +75,7 @@ jobs:
         if: ${{ env.fallo == '1' }}
         run: |
           API="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts/$NOMBRE"
-          jq -n --slurpfile a ajustes.json '{main_module:"worker.js",compatibility_date:($a[0].result.compatibility_date // "2024-11-01"),compatibility_flags:($a[0].result.compatibility_flags // []),keep_bindings:["ai","analytics_engine","assets","browser","d1","data_blob","durable_object_namespace","dispatch_namespace","hyperdrive","json","kv_namespace","mtls_certificate","plain_text","queue","r2_bucket","secret_text","service","tail_consumer","text_blob","vectorize","version_metadata","wasm_module"]}' > metadatos.json
+          jq -n --slurpfile a ajustes.json --argjson k "$(cat bind.json)" '{main_module:"worker.js",compatibility_date:($a[0].result.compatibility_date // "2024-11-01"),compatibility_flags:($a[0].result.compatibility_flags // []),keep_bindings:$k}' > metadatos.json
           curl -sS -o respuesta.json -w 'HTTP %{http_code}\n' -X PUT -H "Authorization: Bearer $CF_TOKEN" -F "metadata=@metadatos.json;type=application/json" -F "worker.js=@anterior.js;filename=worker.js;type=application/javascript+module" "$API"
           echo "Respuesta de Cloudflare: $(jq -c '{success, errors}' respuesta.json 2>/dev/null || head -c 400 respuesta.json)"
           exit 1
