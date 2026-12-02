@@ -29,9 +29,11 @@ jobs:
       - name: Guardar la versión actual y sus ajustes
         run: |
           API="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts/$NOMBRE"
-          curl -fsS -H "Authorization: Bearer $CF_TOKEN" "$API/settings" > ajustes.json
+          C=$(curl -sS -o ajustes.json -w '%{http_code}' -H "Authorization: Bearer $CF_TOKEN" "$API/settings")
+          if [ "$C" != "200" ]; then echo "::error::Cloudflare respondió $C al leer los ajustes: $(jq -c '.errors' ajustes.json 2>/dev/null || head -c 300 ajustes.json)"; exit 1; fi
           jq -e '.success == true' ajustes.json >/dev/null
-          curl -fsS -H "Authorization: Bearer $CF_TOKEN" "$API/content/v2" -o anterior.js
+          C=$(curl -sS -o anterior.js -w '%{http_code}' -H "Authorization: Bearer $CF_TOKEN" "$API/content/v2")
+          if [ "$C" != "200" ]; then echo "::error::Cloudflare respondió $C al guardar el worker actual: $(head -c 300 anterior.js)"; exit 1; fi
           echo "Guardado: $(wc -c < anterior.js) bytes del worker actual"
           jq '{compat: .result.compatibility_date, flags: .result.compatibility_flags, uso: .result.usage_model}' ajustes.json
       - name: Subir el worker nuevo
