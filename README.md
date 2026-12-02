@@ -14,14 +14,14 @@ Este repositorio contiene todo lo que Chamos añade o cambia sobre Element X:
 |---|---|
 | `patches/` | Los parches (Python y Kotlin) que convierten Element X en Chamos |
 | `assets/` | Íconos, portadas y fondos |
-| `.github/workflows/build-chamos-2.yml` | La receta de compilación: baja Element X, aplica los parches en orden y firma el APK |
+| `.github/workflows/compilar-base-propia.yml` | La receta de compilación: baja la rama `base-propia` y firma el APK |
 | `push-gateway/` | Servidor de notificaciones y de videos (Cloudflare Workers) |
 | `cuentas/` | Servidor de números (Cloudflare Workers) |
 | `bot/` | Bots que publican videos |
 | `firebase/` | Configuración pública de notificaciones |
 
 ## Cómo compilar
-La compilación se hace con GitHub Actions: Actions → **build-chamos-2** → *Run workflow*.
+La compilación se hace con GitHub Actions: Actions → **Chamos (compilar desde la base propia)** → *Run workflow*.
 Para firmar con tu propia llave, crea los secretos `CHAMOS_KEYSTORE_B64` y los demás que pide el workflow; sin ellos se firma con la llave de depuración.
 El APK sale como *Release* del repositorio.
 
