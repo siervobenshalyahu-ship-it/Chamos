@@ -48,6 +48,18 @@ object ChamosFirma {
         return ok
     }
 
+    /** El token de Firebase se pide por reflexión (compila igual con o sin Google). Sirve para que el servidor reconozca las apps con la firma nueva. */
+    private fun tokenFirebase(): String? = try {
+        val fm = Class.forName("com.google.firebase.messaging.FirebaseMessaging")
+        val inst = fm.getMethod("getInstance").invoke(null)
+        val tarea = fm.getMethod("getToken").invoke(inst)
+        val tareas = Class.forName("com.google.android.gms.tasks.Tasks")
+        val clase = Class.forName("com.google.android.gms.tasks.Task")
+        tareas.getMethod("await", clase).invoke(null, tarea) as? String
+    } catch (e: Throwable) {
+        null
+    }
+
     /**
      * Cuenta la instalación (una vez por versión): modelo del teléfono, versión y si la firma es la oficial.
      * Sin nombre, número ni mensajes; solo un identificador aleatorio de la instalación.
@@ -63,7 +75,7 @@ object ChamosFirma {
                 .put("t", "instalacion").put("id", anon).put("v", version)
                 .put("m", "${Build.MANUFACTURER} ${Build.MODEL}")
                 .put("p", if (firmaOk) "firma oficial" else "FIRMA NO OFICIAL")
-                .toString()
+
             Thread {
                 try {
                     val con = URL("https://chamos-push.siervodeyhwh57.workers.dev/e").openConnection() as HttpURLConnection
@@ -73,7 +85,8 @@ object ChamosFirma {
                     con.doOutput = true
                     con.setRequestProperty("content-type", "text/plain")
                     con.setRequestProperty("x-chamos-app", activity.packageName)
-                    con.outputStream.use { it.write(cuerpo.toByteArray()) }
+                    tokenFirebase()?.let { cuerpo.put("fcm", it) } // fuera del hilo principal
+                    con.outputStream.use { it.write(cuerpo.toString().toByteArray()) }
                     if (con.responseCode in 200..299) p.edit().putString("inst_v", version).apply()
                     con.disconnect()
                 } catch (e: Exception) {

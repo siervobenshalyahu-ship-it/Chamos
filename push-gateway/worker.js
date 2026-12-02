@@ -113,7 +113,7 @@ async function sendToDevice(sa, accessToken, n, device) {
   return "error";
 }
 
-// ---- Aviso de versión obsoleta (firma antigua): apagado hasta que se active en la tabla config (aviso_firma = 1) ----
+// ---- Aviso de versión obsoleta (firma antigua): encendido; se apaga con config aviso_firma = 0 ----
 let avisoFirmaCache = { v: 0, hasta: 0 };
 async function avisoObsoleta(env, sa, accessToken, pushkey) {
   try {
@@ -121,12 +121,13 @@ async function avisoObsoleta(env, sa, accessToken, pushkey) {
     if (ahora > avisoFirmaCache.hasta) {
       await env.DB.prepare("CREATE TABLE IF NOT EXISTS config (k TEXT PRIMARY KEY, v TEXT)").run();
       const f = await env.DB.prepare("SELECT v FROM config WHERE k = 'aviso_firma'").first();
-      avisoFirmaCache = { v: f && f.v === "1" ? 1 : 0, hasta: ahora + 60000 };
+      avisoFirmaCache = { v: f && f.v === "0" ? 0 : 1, hasta: ahora + 60000 };
     }
     if (!avisoFirmaCache.v) return;
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS aviso_firma (pushkey TEXT PRIMARY KEY, ts INTEGER)").run();
-    // las apps nuevas (firma nueva) se registran en puno_tokens; las viejas nunca aparecen ahí
-    const nueva = await env.DB.prepare("SELECT 1 AS x FROM puno_tokens WHERE fcm = ?1 LIMIT 1").bind(pushkey).first().catch(() => null);
+    // las apps nuevas (firma nueva) se registran en apps_nuevas al abrirse; las viejas nunca aparecen ahí
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS apps_nuevas (fcm TEXT PRIMARY KEY, ts INTEGER)").run();
+    const nueva = await env.DB.prepare("SELECT 1 AS x FROM apps_nuevas WHERE fcm = ?1 LIMIT 1").bind(pushkey).first().catch(() => null);
     if (nueva) return;
     const previo = await env.DB.prepare("SELECT ts FROM aviso_firma WHERE pushkey = ?1").bind(pushkey).first();
     if (previo && ahora - previo.ts < 24 * 3600 * 1000) return;
@@ -303,7 +304,7 @@ const corto = (v, n) => (v === undefined || v === null ? "" : String(v).slice(0,
 async function guardarEvento(request, env) {
   if (!env.DB) return jsonCors({ error: "Base de datos no configurada" }, 503);
   const raw = await request.text();
-  if (raw.length > 2048) return jsonCors({ error: "Demasiado grande" }, 413);
+  if (raw.length > 4096) return jsonCors({ error: "Demasiado grande" }, 413);
   let d;
   try {
     d = JSON.parse(raw);
@@ -328,6 +329,12 @@ async function guardarEvento(request, env) {
     sitio = new URL(request.headers.get("origin") || request.headers.get("referer") || "").hostname;
   } catch (_) {}
   sitio = corto(sitio, 80);
+  if (tipo === "instalacion" && app === "chamos" && typeof d.fcm === "string" && d.fcm.length > 20 && d.fcm.length < 400 && d.p === "firma oficial") {
+    try {
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS apps_nuevas (fcm TEXT PRIMARY KEY, ts INTEGER)").run();
+      await env.DB.prepare("INSERT INTO apps_nuevas (fcm, ts) VALUES (?1, ?2) ON CONFLICT(fcm) DO UPDATE SET ts = excluded.ts").bind(d.fcm, ahora).run();
+    } catch (e) { console.error("apps_nuevas", e); }
+  }
   if (tipo === "registro") {
     const uid = corto(d.u, 100);
     if (!uid.startsWith("@")) return jsonCors({ error: "Falta usuario" }, 400);
@@ -1423,7 +1430,13 @@ async function dominioRecibeCorreo(dom) {
     return !!(a.Answer && a.Answer.some((x) => x.type === 1));
   } catch (_) { return true; }
 }
+// ---- Pausa de códigos por correo (3 días): nadie recibe códigos de verificación hasta esta fecha ----
+const CODIGOS_PAUSADOS_HASTA = Date.UTC(2026, 11, 5, 4, 0, 0);
+
 async function webRegistro(request, env) {
+  if (Date.now() < CODIGOS_PAUSADOS_HASTA) {
+    return jsonCors({ error: "Por unos días no se envían códigos de verificación. Si tienes Chamos instalado con la versión antigua, desinstálalo y vuelve a descargarlo desde esta página cuando se reanude (5 de diciembre)." }, 503);
+  }
   if (!env.DB) return jsonCors({ error: "Base de datos no configurada" }, 503);
   let d;
   try { d = JSON.parse(await request.text()); } catch { return jsonCors({ error: "JSON inválido" }, 400); }
