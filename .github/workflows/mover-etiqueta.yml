@@ -1,0 +1,36 @@
+name: Mover una etiqueta (tag) a otro commit
+
+on:
+  workflow_dispatch:
+    inputs:
+      etiqueta:
+        description: "Nombre de la etiqueta (por ejemplo windows-prueba)"
+        required: true
+      commit:
+        description: "Commit completo al que debe apuntar (40 caracteres)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  mover:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Mover la etiqueta
+        env:
+          ETIQUETA: ${{ inputs.etiqueta }}
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          set -e
+          case "$ETIQUETA" in *[!A-Za-z0-9._-]*|"") echo "Etiqueta no válida"; exit 1;; esac
+          case "$COMMIT" in *[!0-9a-f]*) echo "Commit no válido"; exit 1;; esac
+          [ ${#COMMIT} -eq 40 ] || { echo "El commit debe tener 40 caracteres"; exit 1; }
+          git cat-file -e "$COMMIT^{commit}"
+          echo "Antes: $(git rev-parse "refs/tags/$ETIQUETA" 2>/dev/null || echo 'no existía')"
+          git tag -f "$ETIQUETA" "$COMMIT"
+          git push --force origin "refs/tags/$ETIQUETA"
+          echo "Ahora: $(git rev-parse "refs/tags/$ETIQUETA")"
