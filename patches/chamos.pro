@@ -10,3 +10,8 @@
 -dontwarn com.google.auto.value.**
 -dontwarn javax.annotation.**
 -dontwarn org.checkerframework.**
+
+# Puñito 👊: el token de Firebase se pide por reflexión, así que estas clases no deben cambiar de nombre
+-keep class com.google.firebase.messaging.FirebaseMessaging { *; }
+-keep class com.google.android.gms.tasks.Tasks { *; }
+-keep class com.google.android.gms.tasks.Task { *; }
