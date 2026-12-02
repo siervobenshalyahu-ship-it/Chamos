@@ -73,6 +73,7 @@ fun RoomListContextMenu(
                 eventSink(RoomListEvent.HideContextMenu)
                 onReportRoomClick(contextMenu.roomId)
             },
+            onChamosListo = { eventSink(RoomListEvent.HideContextMenu) },
         )
     }
 }
@@ -87,6 +88,7 @@ private fun RoomListModalBottomSheetContent(
     onRoomMarkReadClick: () -> Unit,
     onRoomMarkUnreadClick: () -> Unit,
     onReportRoomClick: () -> Unit,
+    onChamosListo: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -129,6 +131,25 @@ private fun RoomListModalBottomSheetContent(
                 ),
             )
         }
+        val chamosCtx = androidx.compose.ui.platform.LocalContext.current
+        io.element.android.features.home.impl.ChamosOrden.cargar(chamosCtx)
+        val chamosId = contextMenu.roomId.value
+        val chamosAnclado = chamosId in io.element.android.features.home.impl.ChamosOrden.anclados
+        val chamosArchivado = chamosId in io.element.android.features.home.impl.ChamosOrden.archivados
+        ListItem(
+            content = { Text(text = if (chamosAnclado) "📌 Desanclar chat" else "📌 Anclar chat arriba", style = MaterialTheme.typography.bodyLarge) },
+            onClick = {
+                io.element.android.features.home.impl.ChamosOrden.alternarAncla(chamosCtx, chamosId)
+                onChamosListo()
+            },
+        )
+        ListItem(
+            content = { Text(text = if (chamosArchivado) "📦 Sacar de archivados" else "📦 Archivar chat", style = MaterialTheme.typography.bodyLarge) },
+            onClick = {
+                io.element.android.features.home.impl.ChamosOrden.alternarArchivo(chamosCtx, chamosId)
+                onChamosListo()
+            },
+        )
         val (textResId, icon) = if (contextMenu.isFavorite) {
             CommonStrings.common_favourited to CompoundIcons.FavouriteSolid()
         } else {

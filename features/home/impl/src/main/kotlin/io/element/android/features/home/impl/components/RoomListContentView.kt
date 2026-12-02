@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -40,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import io.element.android.compound.theme.ElementTheme
 import io.element.android.compound.tokens.generated.CompoundIcons
 import io.element.android.features.home.impl.R
+import io.element.android.features.home.impl.ChamosOrden
 import io.element.android.features.home.impl.contentType
 import io.element.android.features.home.impl.filters.RoomListFilter
 import io.element.android.features.home.impl.filters.RoomListFiltersEmptyStateResources
@@ -81,6 +83,7 @@ fun RoomListContentView(
     onCreateRoomClick: () -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    chamosCabecera: (@Composable () -> Unit)? = null,
 ) {
     when (contentState) {
         is RoomListContentState.Skeleton -> {
@@ -113,6 +116,7 @@ fun RoomListContentView(
                 onRoomClick = onRoomClick,
                 lazyListState = lazyListState,
                 contentPadding = contentPadding,
+                chamosCabecera = chamosCabecera,
             )
         }
     }
@@ -201,6 +205,7 @@ private fun RoomsView(
     contentPadding: PaddingValues,
     lazyListState: LazyListState,
     modifier: Modifier = Modifier,
+    chamosCabecera: (@Composable () -> Unit)? = null,
 ) {
     val isSpaceFilterSelected = spaceFiltersState is SpaceFiltersState.Selected
     val hasAnyFilterSelected = filtersState.hasAnyFilterSelected || isSpaceFilterSelected
@@ -221,6 +226,7 @@ private fun RoomsView(
             contentPadding = contentPadding,
             lazyListState = lazyListState,
             modifier = modifier.fillMaxSize(),
+            chamosCabecera = chamosCabecera,
         )
     }
 }
@@ -236,7 +242,23 @@ private fun RoomsViewList(
     contentPadding: PaddingValues,
     lazyListState: LazyListState,
     modifier: Modifier = Modifier,
+    chamosCabecera: (@Composable () -> Unit)? = null,
 ) {
+    val chamosCtx = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(Unit) { ChamosOrden.cargar(chamosCtx) }
+    var chamosVerArchivados by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val chamosAnclados = ChamosOrden.anclados
+    val chamosArchivados = ChamosOrden.archivados
+    val chamosLista = androidx.compose.runtime.remember(state.summaries, chamosAnclados, chamosArchivados, chamosVerArchivados) {
+        val todas = state.summaries
+        if (chamosVerArchivados) {
+            todas.filter { it.roomId.value in chamosArchivados }
+        } else {
+            val visibles = todas.filter { it.roomId.value !in chamosArchivados }
+            visibles.filter { it.roomId.value in chamosAnclados } + visibles.filter { it.roomId.value !in chamosAnclados }
+        }
+    }
+    val chamosCuentaArchivados = state.summaries.count { it.roomId.value in chamosArchivados }
     val banner = state.toRoomListBanner()
     // The banner slot must never be 0px high, else the LazyColumn considers that it is not visible and it is
     // removed from the composition. A new banner would then be added above the visible area of the list.
@@ -287,10 +309,26 @@ private fun RoomsViewList(
                 )
             }
         }
+        if (chamosCabecera != null) item { chamosCabecera() }
+        if (chamosCuentaArchivados > 0 || chamosVerArchivados) {
+            item {
+                androidx.compose.foundation.layout.Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { chamosVerArchivados = !chamosVerArchivados }
+                        .padding(horizontal = 20.dp, vertical = 10.dp),
+                ) {
+                    Text(
+                        text = if (chamosVerArchivados) "⬅ Volver a los chats" else "📦 Archivados ($chamosCuentaArchivados)",
+                        color = ElementTheme.colors.textSecondary,
+                    )
+                }
+            }
+        }
         // Note: do not use a key for the LazyColumn, or the scroll will not behave as expected if a room
         // is moved to the top of the list.
         itemsIndexed(
-            items = state.summaries,
+            items = chamosLista,
             contentType = { _, room -> room.contentType() },
         ) { index, room ->
             RoomSummaryRow(
@@ -303,7 +341,7 @@ private fun RoomsViewList(
                 onClick = onRoomClick,
                 eventSink = eventSink,
             )
-            if (index != state.summaries.lastIndex) {
+            if (index != chamosLista.lastIndex) {
                 HorizontalDivider()
             }
         }
