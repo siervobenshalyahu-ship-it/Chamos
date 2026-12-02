@@ -26,6 +26,13 @@ jobs:
         run: |
           [ -n "$CF_TOKEN" ] && [ -n "$CF_ACCOUNT" ] || { echo "::error::Faltan los secretos CLOUDFLARE_API_TOKEN y/o CLOUDFLARE_ACCOUNT_ID"; exit 1; }
           node --check push-gateway/worker.js
+      - name: Diagnóstico del token
+        run: |
+          echo "Token: $(curl -sS -H "Authorization: Bearer $CF_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify | jq -c '{success, estado: .result.status, errores: .errors}')"
+          curl -sS -H "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4/accounts" > cuentas.json
+          echo "Cuentas a las que el token tiene acceso: $(jq '.result|length' cuentas.json 2>/dev/null)"
+          echo "¿El ID de cuenta guardado coincide con alguna? $(jq --arg id "$CF_ACCOUNT" '[.result[]?|select(.id==$id)]|length>0' cuentas.json 2>/dev/null)"
+          echo "Largo del ID guardado: ${#CF_ACCOUNT} (debe ser 32). Largo del token: ${#CF_TOKEN}"
       - name: Guardar la versión actual y sus ajustes
         run: |
           API="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts/$NOMBRE"
