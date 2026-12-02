@@ -21,7 +21,7 @@ on:
       minificar:
         description: "Solo con release: minificar con R8 (APK más liviano y ofuscado; probar bien antes de publicar). Guarda mapping.txt"
         type: boolean
-        default: false
+        default: true
       aab:
         description: "Generar también el paquete AAB (para APKPure u otras tiendas que lo pidan)"
         type: boolean
