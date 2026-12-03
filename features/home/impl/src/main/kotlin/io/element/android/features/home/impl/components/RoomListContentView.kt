@@ -267,7 +267,7 @@ private fun RoomsViewList(
     val bannerSlotMinHeight = with(LocalDensity.current) { 1.toDp() }
     OnVisibleRangeChangeEffect(lazyListState) { visibleRange ->
         // The first item of the list is the banner slot, remove it to get the range of the rooms
-        val roomsRange = (visibleRange.first - 1).coerceAtLeast(0)..<visibleRange.last
+        val roomsRange = (visibleRange.first - (if (chamosCabecera != null) 2 else 1)).coerceAtLeast(0)..<visibleRange.last
         eventSink(RoomListEvent.UpdateVisibleRange(roomsRange))
     }
     LazyColumn(

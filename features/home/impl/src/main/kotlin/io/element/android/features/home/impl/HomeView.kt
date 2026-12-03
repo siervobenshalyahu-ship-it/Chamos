@@ -327,8 +327,8 @@ private fun HomeScaffold(
                                 )
                             }
                         }
-                        ChamosEstadosRow(state = state.chamosEstados)
                         RoomListContentView(
+                            chamosCabecera = { ChamosEstadosRow(state = state.chamosEstados) },
                             contentState = roomListState.contentState,
                             filtersState = roomListState.filtersState,
                             spaceFiltersState = roomListState.spaceFiltersState,
