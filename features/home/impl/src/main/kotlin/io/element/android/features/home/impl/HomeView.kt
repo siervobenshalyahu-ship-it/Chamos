@@ -275,7 +275,7 @@ private fun HomeScaffold(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .nestedScroll(scrollBehavior.nestedScrollConnection)
+                    // Chamos: sin barra superior, esta conexión se tragaba el gesto de deslizar y la lista de chats no se movía.
             ) {
                 when (state.currentHomeNavigationBarItem) {
                     HomeNavigationBarItem.Chats -> {
