@@ -1421,12 +1421,12 @@ function soloRelease(request, env, url) {
 
 // ---- Funciones solo para la firma nueva ----
 // Las apps con la firma nueva (2.1.58 en adelante) mandan x-chamos-fr: 2. Las viejas no, y se quedan sin las funciones del worker.
-// Se apaga con config bloquear_firma_vieja = 0. No se tocan: la web, las descargas, los bots, las notificaciones, /e, /app/estado, /puno ni /juego.
+// Se apaga con config bloquear_firma_vieja = 0. No se tocan: la web, las descargas, los bots, las notificaciones, /e ni /app/estado.
 const OBSOLETA = { error: "Esta versión de Chamos quedó obsoleta y ya no tiene servicio. Desinstálala e instala la nueva desde la página oficial de Chamos." };
 let bloqueoCache = { v: 1, hasta: 0 };
 async function firmaVieja(request, env, url) {
   const p = url.pathname, m = request.method;
-  const deApp = (p.startsWith("/v/") && m === "POST") || p === "/seguir" || p.startsWith("/video/") || p.startsWith("/estado/") || p.startsWith("/telefono/") || p === "/dolar";
+  const deApp = p.startsWith("/v/") || p === "/seguir" || p.startsWith("/video/") || p.startsWith("/estado/") || p.startsWith("/telefono/") || p === "/dolar" || p === "/opinion" || p === "/ia" || p.startsWith("/juego/") || p === "/puno" || p === "/puno/registrar";
   if (!deApp || m === "OPTIONS") return false;
   if (request.headers.get("x-chamos-fr") === "2") return false;
   try {
