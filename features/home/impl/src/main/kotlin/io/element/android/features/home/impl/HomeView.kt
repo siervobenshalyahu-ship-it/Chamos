@@ -327,8 +327,9 @@ private fun HomeScaffold(
                                 )
                             }
                         }
+                        // Chamos: estados y barra VC fijos arriba; los chats se desplazan por debajo.
+                        ChamosEstadosRow(state = state.chamosEstados)
                         RoomListContentView(
-                            chamosCabecera = { ChamosEstadosRow(state = state.chamosEstados) },
                             contentState = roomListState.contentState,
                             filtersState = roomListState.filtersState,
                             spaceFiltersState = roomListState.spaceFiltersState,
