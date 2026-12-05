@@ -71,7 +71,7 @@ h1 { font-family: var(--font-serif); font-size: 26px; line-height: 1.1; margin: 
 
 .field { position: relative; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0, 0, 0, .45); background: #3b3e47; line-height: 0; }
 .field { text-align: center; }
-.field canvas { width: min(100%, calc(72vh * 452 / 560)); height: auto; aspect-ratio: 452 / 560; margin-inline: auto; display: block; touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; }
+.field canvas { width: min(100%, calc(72vh * 522 / 760)); height: auto; aspect-ratio: 522 / 760; margin-inline: auto; display: block; touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; }
 .status { position: absolute; left: 8px; right: 8px; top: 12px; text-align: center; background: rgba(8, 12, 24, .72); border: 1px solid var(--line); border-radius: 10px; padding: 5px 10px; font-size: 13px; line-height: 1.4; pointer-events: none; }
 .status b { color: var(--amber); }
 .gol { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; font-family: var(--font-serif); font-weight: 700; font-size: 64px; color: var(--amber); text-shadow: 0 4px 0 #000, 0 0 24px rgba(244,181,74,.6); letter-spacing: .04em; line-height: 1; opacity: 0; transform: scale(.6); transition: opacity .15s, transform .25s; text-align: center; padding: 0 10px; }
@@ -158,10 +158,10 @@ h1 { font-family: var(--font-serif); font-size: 26px; line-height: 1.1; margin: 
 
   /* ---------- medidas de la cancha (la pantalla se escala) ---------- */
   var OFF = 46;                        /* ancho de cada grada a los lados de la calle */
-  var W = 360 + OFF * 2, H = 560;
-  var L = 14 + OFF, R = 346 + OFF;     /* aceras: de ahí para afuera no se juega */
-  var GT = 50, GB = 510;               /* línea de gol de arriba y de abajo */
-  var CX = 180 + OFF;
+  var W = 430 + OFF * 2, H = 760;
+  var L = 14 + OFF, R = 416 + OFF;     /* aceras: de ahí para afuera no se juega */
+  var GT = 50, GB = 710;               /* línea de gol de arriba y de abajo */
+  var CX = 215 + OFF;
   var TIRE_R = 14, TIRE_DX = 56;       /* cada arco: dos cauchos a CX±56 */
   var BR = 7, PR = 11;                 /* radio de la pelota y de los jugadores */
   var MOUTH = TIRE_DX - TIRE_R;        /* mitad del hueco entre los cauchos: 42 */
@@ -171,9 +171,9 @@ h1 { font-family: var(--font-serif); font-size: 26px; line-height: 1.1; margin: 
   ];
 
   var NIVELES = [
-    { vel: 68, err: 0.45, react: 0.55 },
-    { vel: 90, err: 0.25, react: 0.3 },
-    { vel: 112, err: 0.1, react: 0.12 }
+    { vel: 46, err: 0.45, react: 0.55 },
+    { vel: 60, err: 0.25, react: 0.3 },
+    { vel: 74, err: 0.1, react: 0.12 }
   ];
 
   function $(id) { return document.getElementById(id); }
@@ -219,7 +219,7 @@ h1 { font-family: var(--font-serif); font-size: 26px; line-height: 1.1; margin: 
     var c = bg.getContext("2d"); c.setTransform(2, 0, 0, 2, 0, 0);
     c.fillStyle = "#23252c"; c.fillRect(0, 0, bg.width, bg.height);
     c.save(); c.translate(OFF, 0);
-    var W = 360, L = 14, R = 346, CX = 180;
+    var W = 430, L = 14, R = 416, CX = 215;
     var seed = 11; function r() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
     /* asfalto */
     c.fillStyle = "#3b3e47"; c.fillRect(0, 0, W, H);
@@ -247,7 +247,7 @@ h1 { font-family: var(--font-serif); font-size: 26px; line-height: 1.1; margin: 
     tiza(function () { c.beginPath(); c.arc(CX, GB - 92, 34, 1.15 * Math.PI, 1.85 * Math.PI); });
     /* casas del barrio detrás de cada arco */
     function casas(y0, dir) {
-      var cols = ["#c9694a", "#5fa58a", "#d9b44a", "#4a74b5", "#b5517a"], xs = [14, 86, 148, 224, 284, 346];
+      var cols = ["#c9694a", "#5fa58a", "#d9b44a", "#4a74b5", "#b5517a"], xs = [14, 100, 174, 264, 338, 416];
       for (var k = 0; k < 5; k++) {
         var x = xs[k], w = xs[k + 1] - xs[k];
         c.fillStyle = cols[k]; c.fillRect(x, dir < 0 ? 0 : y0, w, dir < 0 ? y0 : H - y0);
@@ -276,7 +276,7 @@ h1 { font-family: var(--font-serif); font-size: 26px; line-height: 1.1; margin: 
       c.strokeStyle = "rgba(255,255,255,.85)"; c.lineWidth = 2; c.beginPath(); c.arc(tx0, t.y, TIRE_R + 0.5, 0.5, 1.4); c.stroke();
     });
     /* viñeta */
-    var gr = c.createRadialGradient(CX, H / 2, 160, CX, H / 2, 430); gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(0,0,0,.4)");
+    var gr = c.createRadialGradient(CX, H / 2, 220, CX, H / 2, 580); gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(0,0,0,.4)");
     c.fillStyle = gr; c.fillRect(0, 0, W, H);
     c.restore();
     gradas(c);
@@ -357,7 +357,7 @@ h1 { font-family: var(--font-serif); font-size: 26px; line-height: 1.1; margin: 
     return { eq: eq, rol: rol, x: x, y: y, vx: 0, vy: 0, face: eq === 0 ? -Math.PI / 2 : Math.PI / 2, cd: 0, step: rnd(0, 6), want: 0, piel: PIEL[i % 4], pelo: PELO[(i + 1) % 4], salto: 0 };
   }
   /* puestos de cada jugador (relativos al centro de la cancha, vistos desde el equipo de abajo) */
-  var PUESTOS = [[-38, 58], [16, 172], [-92, 118], [92, 118], [0, 92]];
+  var PUESTOS = [[-46, 80], [18, 250], [-124, 170], [124, 170], [0, 134]];
   function posiciones() {
     var p = S.jug, n = S.n;
     for (var i = 0; i < p.length; i++) {
@@ -398,7 +398,7 @@ h1 { font-family: var(--font-serif); font-size: 26px; line-height: 1.1; margin: 
     var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (/^(ArrowUp|ArrowDown|ArrowLeft|ArrowRight| )$/.test(k)) { if (document.activeElement && /SELECT|INPUT/.test(document.activeElement.tagName)) return; e.preventDefault(); }
     if (k === " " || k === "k" || k === "Enter") { if (!e.repeat && !(document.activeElement && /BUTTON|SELECT|A/.test(document.activeElement.tagName) && k !== " ")) kickAsk = 0.18; return; }
-    if (k === "x" || k === "p") { if (!e.repeat) passAsk = 0.18; return; }
+    if (k === "x" || k === "p") { if (!e.repeat) passAsk = 0.45; return; }
     keys[k] = true;
   });
   window.addEventListener("keyup", function (e) { var k = e.key.length === 1 ? e.key.toLowerCase() : e.key; keys[k] = false; });
@@ -428,8 +428,8 @@ h1 { font-family: var(--font-serif); font-size: 26px; line-height: 1.1; margin: 
   cv.addEventListener("pointerup", soltar); cv.addEventListener("pointercancel", soltar);
   var kb = $("kick");
   var pb = $("pass");
-  pb.addEventListener("pointerdown", function (e) { e.preventDefault(); passAsk = 0.18; audio(); });
-  pb.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); passAsk = 0.18; } });
+  pb.addEventListener("pointerdown", function (e) { e.preventDefault(); passAsk = 0.45; audio(); });
+  pb.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); passAsk = 0.45; } });
   kb.addEventListener("pointerdown", function (e) { e.preventDefault(); kickAsk = 0.18; audio(); });
   kb.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); kickAsk = 0.18; } });
 
@@ -472,7 +472,7 @@ h1 { font-family: var(--font-serif); font-size: 26px; line-height: 1.1; margin: 
     return len(px - (ax + vx * t), py - (ay + vy * t));
   }
   /* el mejor compañero para recibir: libre, sin rivales en la línea y, si lo maneja una persona, hacia donde se mueve */
-  function mejorPase(p, humano) {
+  function mejorPase(p, humano, libreDir) {
     var fx = 0, fy = p.eq === 0 ? -1 : 1, mejor = null, ms = -1e9;
     if (humano) {
       var inp = inputVec();
@@ -481,9 +481,9 @@ h1 { font-family: var(--font-serif); font-size: 26px; line-height: 1.1; margin: 
     S.jug.forEach(function (j) {
       if (j === p || j.eq !== p.eq) return;
       var dx = j.x - p.x, dy = j.y - p.y, d = len(dx, dy);
-      if (d < 45 || d > 310) return;
+      if (d < 45 || d > 420) return;
       var dot = (dx * fx + dy * fy) / d;
-      if (humano && dot < 0.3) return;
+      if (humano && !libreDir && dot < 0.3) return;
       var av = p.eq === 0 ? p.y - j.y : j.y - p.y;          /* cuánto más adelante está */
       var libre = 90, tapado = 0;
       S.jug.forEach(function (o) {
@@ -495,16 +495,17 @@ h1 { font-family: var(--font-serif); font-size: 26px; line-height: 1.1; margin: 
       if (!humano && av < -30) sc -= 60;                    /* la computadora casi no pasa hacia atrás */
       if (sc > ms) { ms = sc; mejor = j; }
     });
-    return ms > -40 ? mejor : null;
+    if (humano && !libreDir && !mejor) return mejorPase(p, humano, true);   /* nadie hacia allá: se la da al mejor ubicado */
+    return humano || ms > -40 ? mejor : null;
   }
   function pasar(p, humano) {
     var j = mejorPase(p, humano);
     if (!j) return false;
     var b = S.bola, tx = j.x + j.vx * 0.45, ty = j.y + j.vy * 0.45;
     var dx = tx - b.x, dy = ty - b.y, d = len(dx, dy) || 1;
-    var pot = clamp(d * 1.1 + 60, 150, 370);
+    var pot = clamp(d * 1.1 + 50, 140, 430);
     b.vx = dx / d * pot; b.vy = dy / d * pot;
-    p.face = Math.atan2(dy, dx); p.cd = 0.5; p.want = 0; S.ultimo = p.eq; S.pase = { eq: p.eq, to: j, de: p, t: 1.8 }; sKick();
+    p.face = Math.atan2(dy, dx); p.cd = 0.5; p.want = 0; S.ultimo = p.eq; S.pase = { eq: p.eq, to: j, de: p, t: 2.6 }; sKick();
     return true;
   }
   function alcance(p) { return len(S.bola.x - p.x, S.bola.y - p.y) < PR + BR + 9; }
@@ -513,7 +514,7 @@ h1 { font-family: var(--font-serif); font-size: 26px; line-height: 1.1; margin: 
   function pensar(p, idx) {
     var b = S.bola, eq = p.eq, adelante = eq === 0 ? -1 : 1;
     var metaY = eq === 0 ? GT : GB, propioY = eq === 0 ? GB : GT;
-    var vel = eq === 1 ? S.nivel.vel : 100;
+    var vel = eq === 1 ? S.nivel.vel : 66;
     var err = eq === 1 ? S.nivel.err : 0.2;
     /* quién del equipo persigue la pelota */
     var mios = S.jug.filter(function (j) { return j.eq === eq; });
@@ -533,7 +534,7 @@ h1 { font-family: var(--font-serif); font-size: 26px; line-height: 1.1; margin: 
           var presion = S.jug.some(function (o) { return o.eq !== eq && len(o.x - p.x, o.y - p.y) < 54; });
           if (Math.random() < (presion ? 0.07 : 0.008) && pasar(p, false)) return { x: 0, y: 0 };
         }
-        if (p.cd <= 0 && dm < 250 && Math.random() < 0.07) {
+        if (p.cd <= 0 && dm < 270 && Math.random() < 0.07) {
           /* tiro al arco con un poco de error según el nivel */
           var tx = CX + rnd(-MOUTH, MOUTH) * (0.6 + err * 2), a0 = Math.atan2(metaY - b.y, tx - b.x) + rnd(-err, err) * 0.5;
           p.face = a0; var sv = p.face; patear(p, 330 + Math.random() * 70, false); p.face = sv;
@@ -560,13 +561,13 @@ h1 { font-family: var(--font-serif); font-size: 26px; line-height: 1.1; margin: 
       if (cerrarArco && Math.abs(b.y - propioY) < 120 && len(b.x - p.x, b.y - p.y) < 90) obj = { x: b.x, y: b.y };
     } else if (p.rol >= 2) {
       /* mediocampistas: se reparten por los carriles y aprietan la pelota si pasa cerca */
-      var carril = p.rol === 2 ? -92 : (p.rol === 3 ? 92 : 0);
+      var carril = p.rol === 2 ? -130 : (p.rol === 3 ? 130 : 0);
       obj = { x: clamp(CX + carril + (b.x - CX) * 0.35, L + 30, R - 30), y: clamp(b.y + adelante * (p.rol === 4 ? 70 : 30), GT + 60, GB - 60) };
       rap = vel * 0.9;
       if (len(b.x - p.x, b.y - p.y) < 80) obj = { x: b.x, y: b.y - adelante * 6 };
     } else {
       /* delantero: se ofrece para pase, un poco más adelante que la pelota */
-      obj = { x: clamp(CX + (CX - b.x) * 0.6, L + 36, R - 36), y: clamp(b.y + adelante * 110, GT + 80, GB - 80) };
+      obj = { x: clamp(CX + (CX - b.x) * 0.6, L + 36, R - 36), y: clamp(b.y + adelante * 150, GT + 80, GB - 80) };
       rap = vel * 0.8;
     }
     /* los que no van por la pelota se separan entre sí para ofrecerse como pase */
@@ -605,23 +606,23 @@ h1 { font-family: var(--font-serif); font-size: 26px; line-height: 1.1; margin: 
         var p = S.jug[i], want;
         p.cd -= dt;
         if (i === S.ctrl) {
-          want = { x: inp.x * 118 * inp.mag, y: inp.y * 118 * inp.mag };
+          want = { x: inp.x * 80 * inp.mag, y: inp.y * 80 * inp.mag };
           if (inp.mag > 0.05) p.face = Math.atan2(inp.y, inp.x);
           if (passAsk > 0 && p.cd <= 0 && alcance(p)) {
             if (!pasar(p, true)) patear(p, 230, false);       /* sin compañero a la vista: despeja suave hacia donde miras */
             passAsk = 0; kickAsk = 0;
           }
           if (kickAsk > 0) p.want = kickAsk;
-          if (p.want > 0) { p.want -= dt; if (p.cd <= 0 && alcance(p)) { patear(p, 390, true); kickAsk = 0; } }
+          if (p.want > 0) { p.want -= dt; if (p.cd <= 0 && alcance(p)) { patear(p, 400, true); kickAsk = 0; } }
         } else { want = pensar(p, i); if (want.x || want.y) p.face = Math.atan2(want.y, want.x); }
-        var ac2 = Math.min(1, dt * 9);
+        var ac2 = Math.min(1, dt * 7);
         p.vx += (want.x - p.vx) * ac2; p.vy += (want.y - p.vy) * ac2;
       }
       for (var j = 0; j < S.jug.length; j++) {
         var q = S.jug[j];
         q.x = clamp(q.x + q.vx * dt, L + PR, R - PR); q.y = clamp(q.y + q.vy * dt, GT + PR, GB - PR);
         chocarJugCaucho(q);
-        q.step += len(q.vx, q.vy) * dt * 0.11;
+        q.step += len(q.vx, q.vy) * dt * 0.14;
       }
       /* los jugadores no se atraviesan */
       for (var m = 0; m < S.jug.length; m++) for (var n = m + 1; n < S.jug.length; n++) {
@@ -719,6 +720,7 @@ h1 { font-family: var(--font-serif); font-size: 26px; line-height: 1.1; margin: 
     }
     c.translate(0, -saltando);
     c.rotate(p.face + Math.PI / 2);
+    c.scale(1.15, 1.15);
     /* pies descalzos */
     c.fillStyle = p.piel;
     c.beginPath(); c.ellipse(-4.2, 7 + sw, 2.7, 3.6, 0, 0, 6.3); c.fill();
