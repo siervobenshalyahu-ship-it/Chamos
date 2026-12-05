@@ -4,7 +4,7 @@ android {
     namespace 'com.chamos.juegosmesas'
     compileSdk 34
     defaultConfig {
-        applicationId 'com.chamos.juegosmesas'
+        applicationId 'com.siervobenshalyahu.chamos.mesas'
         minSdk 24
         targetSdk 34
         versionCode 1
