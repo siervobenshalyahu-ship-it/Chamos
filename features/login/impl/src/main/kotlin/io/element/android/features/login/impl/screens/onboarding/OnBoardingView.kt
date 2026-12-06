@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -263,6 +264,19 @@ private fun OnBoardingContent(state: OnBoardingState) {
                     text = stringResource(id = R.string.screen_onboarding_welcome_message, state.productionApplicationName),
                     color = androidx.compose.ui.graphics.Color(0xFFD7DCFF),
                     style = ElementTheme.typography.fontBodyLgRegular,
+                    textAlign = TextAlign.Center,
+                )
+                // Chamos: sello del creador
+                Spacer(modifier = Modifier.height(14.dp))
+                Image(
+                    painter = painterResource(id = R.drawable.marca_benshalyahu_inicio),
+                    contentDescription = "Benshalyahu, el hebreo de Venezuela",
+                    modifier = Modifier.size(72.dp),
+                )
+                Text(
+                    text = "BENSHALYAHU · El hebreo de Venezuela",
+                    color = androidx.compose.ui.graphics.Color(0xFFB9BFE8),
+                    style = ElementTheme.typography.fontBodySmRegular,
                     textAlign = TextAlign.Center,
                 )
             }
