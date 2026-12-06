@@ -1478,8 +1478,8 @@ async function dominioRecibeCorreo(dom) {
   } catch (_) { return true; }
 }
 // ---- Pausa de códigos por correo (3 días): nadie recibe códigos de verificación hasta esta fecha ----
-// Descargas y códigos cerrados sin fecha de fin. Para abrirlos: poner false y publicar el worker.
-const DESCARGAS_CERRADAS = true;
+// Descargas y códigos abiertos. Para cerrarlos otra vez: poner true y publicar el worker.
+const DESCARGAS_CERRADAS = false;
 
 async function webRegistro(request, env) {
   if (DESCARGAS_CERRADAS) {
