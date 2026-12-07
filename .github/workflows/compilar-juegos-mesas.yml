@@ -56,3 +56,4 @@ jobs:
               --title "Juegos de mesas venezolanos" --prerelease --latest=false \
               --notes "Dominó, bingo, caída, ajilei, robapilón, treinta y uno, chapitas y fútbol callejero. Sin internet."
           fi
+          gh release edit juegos-mesas-ultimo --notes "Dominó, bingo, caída, ajilei, robapilón, treinta y uno, chapitas y fútbol callejero. Sin internet. build ${{ github.run_number }}"
