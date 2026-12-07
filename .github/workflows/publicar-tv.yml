@@ -1,0 +1,30 @@
+name: Publicar Chamos TV (descarga pública para la actualización automática)
+
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: "Número de compilación de Chamos TV"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Bajar el APK de la página
+        run: |
+          curl -fsSL -o Chamos-TV.apk "https://raw.githubusercontent.com/siervobenshalyahu-ship-it/Chamos-apk-web/main/descargas/tv-d82741fbb82ea388.apk"
+          ls -la Chamos-TV.apk
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view tv-ultimo >/dev/null 2>&1; then
+            gh release upload tv-ultimo Chamos-TV.apk --clobber
+          else
+            gh release create tv-ultimo Chamos-TV.apk --title "Chamos TV (última versión)" --prerelease --latest=false --notes "build ${{ inputs.build }}"
+          fi
+          gh release edit tv-ultimo --notes "build ${{ inputs.build }}"
