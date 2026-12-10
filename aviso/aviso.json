@@ -1,0 +1,10 @@
+{
+  "activo": true,
+  "id": "homenaje-2026-12-09",
+  "texto": "",
+  "desde": "2026-12-09T22:15:00-04:00",
+  "hasta": "2026-12-31T23:59:00-04:00",
+  "repetir": "una_vez",
+  "foto": "https://raw.githubusercontent.com/siervobenshalyahu-ship-it/Chamos/main/aviso/foto.jpg",
+  "musica": "https://raw.githubusercontent.com/siervobenshalyahu-ship-it/Chamos/main/aviso/musica.m4a"
+}

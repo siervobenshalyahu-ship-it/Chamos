@@ -89,6 +89,9 @@ jobs:
           CHAMOS_STORE_PASSWORD: ${{ secrets.CHAMOS_STORE_PASSWORD }}
         run: python3 chamos-repo/patches/firma.py chamos
 
+      - name: Aviso especial (foto a pantalla completa con música)
+        run: python3 chamos-repo/patches/aviso.py chamos
+
       - name: Notificaciones push (Firebase) si ya están configuradas
         run: |
           if [ -f chamos-repo/firebase/google-services.json ] && [ -s chamos-repo/firebase/gateway-url.txt ]; then
