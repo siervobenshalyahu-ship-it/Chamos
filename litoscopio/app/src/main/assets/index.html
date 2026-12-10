@@ -1,0 +1,900 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body><title>Litoscopio</title>
+<meta name="claude:search" content="Litoscopio es una app para identificar rocas y minerales incrustados en piedras. Identifica por foto con Claude, guía pruebas de campo (imán, raya, dureza, vinagre, peso, olor), trae un catálogo ilustrado de minerales con colores, dureza y brillo, y una ruta de aprendizaje para minero. Interfaz en español, inglés, portugués, francés, alemán e italiano. Parecida a Rock Identifier.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: field instrument — a header strip, tab rail, one working column (two on desktop) of stone-grey panels with copper accent */
+:root{
+  --bg:#E9ECEB; --panel:#F7F8F7; --ink:#1A1F23; --muted:#59646A; --line:#CDD3D3;
+  --accent:#A9502A; --accent-ink:#FFFFFF; --mineral:#2C7A67; --soft:#DDE3E1;
+  --warn:#9A6514; --danger:#A8322A; --danger-bg:#F6E3E0; --ok-bg:#DDEFE8;
+  --f-display:"Sora",ui-sans-serif,system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111416; --panel:#191E21; --ink:#E4E9E9; --muted:#97A3A8; --line:#2B3337;
+  --accent:#E07D4A; --accent-ink:#1A0E08; --mineral:#52B79C; --soft:#222A2E;
+  --warn:#E0A84A; --danger:#F07468; --danger-bg:#3A1D1A; --ok-bg:#16302A; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111416; --panel:#191E21; --ink:#E4E9E9; --muted:#97A3A8; --line:#2B3337;
+  --accent:#E07D4A; --accent-ink:#1A0E08; --mineral:#52B79C; --soft:#222A2E;
+  --warn:#E0A84A; --danger:#F07468; --danger-bg:#3A1D1A; --ok-bg:#16302A; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{background:var(--bg)}
+body{color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 40px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:1040px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+h2{font-size:1.35rem}
+h3{font-size:1.02rem}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.muted{color:var(--muted)}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+
+/* header */
+.top{display:flex;align-items:center;gap:12px;padding-block:12px 8px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto;min-width:0}
+.brand .sello{flex:none;width:56px;height:56px;border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.brand .firma{text-transform:none;letter-spacing:.02em;color:var(--accent);font-weight:600;font-size:.76rem}
+.brand h1{font-size:1.25rem}
+.brand p{margin:0;font-size:.78rem;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.lang{display:flex;align-items:center;gap:6px;font-size:.85rem}
+.lang select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:8;background:var(--bg);overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);margin-bottom:18px}
+.tabs::-webkit-scrollbar{display:none}
+.tabs nav{display:flex;gap:4px;min-width:max-content}
+.tabs a{display:block;padding:10px 14px;text-decoration:none;color:var(--muted);font-weight:500;border-bottom:2px solid transparent;white-space:nowrap}
+.tabs a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.stack{display:flex;flex-direction:column;gap:14px}
+.grid2{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px;align-items:start}
+@media (max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.lead{margin:4px 0 0;color:var(--muted);max-width:62ch}
+
+label.f{display:flex;flex-direction:column;gap:4px;font-size:.85rem;font-weight:500}
+input[type=text],input[type=password],input[type=search],textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-weight:400;width:100%}
+textarea{min-height:70px;resize:vertical}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:.9rem}
+.check input{margin-top:4px;accent-color:var(--accent)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:9px;border:1px solid var(--line);background:var(--panel);padding:9px 14px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn.small{padding:5px 10px;font-size:.82rem}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+.drop{border:1.5px dashed var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}
+.thumb{position:relative;width:84px;height:84px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb button{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;cursor:pointer;line-height:1}
+
+.note{font-size:.85rem;padding:10px 12px;border-radius:8px;background:var(--soft)}
+.note.err{background:var(--danger-bg);color:var(--danger)}
+.tag{display:inline-block;font-size:.72rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--muted)}
+.tag.ex{background:var(--accent);color:var(--accent-ink)}
+
+/* results */
+.cand{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 0;border-top:1px solid var(--line)}
+.cand:first-of-type{border-top:0}
+.cand .nm{font-family:var(--f-display);font-weight:600;font-size:1.05rem}
+.cand .pct{font-family:var(--f-mono);font-weight:500;font-size:1.05rem;color:var(--mineral)}
+.cand .full{grid-column:1/-1}
+.bar{height:6px;background:var(--soft);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--mineral);border-radius:99px}
+dl.props{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0;font-size:.9rem}
+dl.props dt{color:var(--muted)}
+dl.props dd{margin:0}
+.callout{border-left:3px solid var(--danger);background:var(--danger-bg);padding:10px 12px;border-radius:0 8px 8px 0;font-size:.9rem}
+ul.clean{margin:0;padding-left:18px}
+ul.clean li{margin:3px 0}
+.chat{display:flex;flex-direction:column;gap:8px}
+.msg{padding:9px 12px;border-radius:10px;max-width:92%;white-space:pre-wrap;font-size:.92rem}
+.msg.u{align-self:flex-end;background:var(--soft)}
+.msg.a{align-self:flex-start;border:1px solid var(--line)}
+
+/* mohs ruler */
+.mohs{position:relative;height:22px;margin-top:4px}
+.mohs .track{position:absolute;left:0;right:0;top:4px;height:8px;border-radius:99px;background:linear-gradient(90deg,var(--soft),var(--line))}
+.mohs .rng{position:absolute;top:2px;height:12px;border-radius:99px;background:var(--accent)}
+.mohs .ticks{position:absolute;left:0;right:0;top:13px;display:flex;justify-content:space-between;font-family:var(--f-mono);font-size:.6rem;color:var(--muted)}
+
+/* tests */
+.tests{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.test{display:flex;flex-direction:column;gap:8px}
+.test .need{font-size:.82rem;color:var(--muted)}
+.test .need b{color:var(--ink);font-weight:500}
+.test details summary{cursor:pointer;font-size:.85rem;color:var(--accent);font-weight:500}
+.test details p{margin:6px 0 0;font-size:.88rem}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:5px 11px;font-size:.84rem;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.sw{width:12px;height:12px;border-radius:50%;border:1px solid rgba(0,0,0,.25);flex:none;display:inline-block}
+.tnum{font-family:var(--f-mono);font-size:.72rem;color:var(--muted);letter-spacing:.05em}
+
+/* matches & catalog cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.card{display:flex;flex-direction:column;gap:8px}
+.card .hd{display:flex;gap:12px;align-items:center}
+.card .hd svg{flex:none;width:84px;height:84px;border-radius:8px;background:var(--soft)}
+.card .hd div{min-width:0}
+.card .nm{font-family:var(--f-display);font-weight:600;font-size:1.05rem}
+.card .fx{font-family:var(--f-mono);font-size:.78rem;color:var(--muted);overflow-wrap:anywhere}
+.badges{display:flex;flex-wrap:wrap;gap:5px}
+.badge{font-size:.74rem;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+.badge.t{border-color:var(--danger);color:var(--danger)}
+.badge.v{border-color:var(--warn);color:var(--warn)}
+.score{font-family:var(--f-mono);color:var(--mineral);font-weight:500}
+
+/* learn */
+.lv{display:flex;flex-direction:column;gap:6px}
+.lv h3{display:flex;gap:10px;align-items:baseline}
+.lv h3 .tnum{font-size:.75rem}
+.prog{display:flex;align-items:center;gap:10px}
+.prog .bar{flex:1;height:8px}
+.kit{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px 14px;margin:0;padding:0;list-style:none;font-size:.9rem}
+.kit li::before{content:"▸ ";color:var(--accent)}
+.mohstab{width:100%;border-collapse:collapse;font-size:.9rem}
+.mohstab td{padding:6px 8px;border-top:1px solid var(--line)}
+.mohstab td:first-child{font-family:var(--f-mono);width:3ch;color:var(--accent);font-weight:500}
+.quizopts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.quizopts .btn.good{background:var(--ok-bg);border-color:var(--mineral)}
+.quizopts .btn.bad{background:var(--danger-bg);border-color:var(--danger)}
+.coll{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.coll img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;max-width:100%;background:var(--soft)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:sp 1s linear infinite;display:inline-block}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+
+<claude-header class="top">
+  <div class="brand">
+    <img class="sello" src="data:image/webp;base64,UklGRuYzAABXRUJQVlA4WAoAAAAQAAAAnwAAnwAAQUxQSLQHAAAB8DTbtmu3ta210fuQBW0E5QCInjI0EdvvLa+ktrwFxf0LZHKKDYHalvsXEJQXwW1SW44piSnRbG8pgjtiL8o7+gjBiqDsGL23xIJZWGvOkY6ICUCHi0bBjHHRJb0r16xecdmyhYIZJaqgroOoonlBz7VbHh98cf+bjfc+Onrs2McfvNP47xt/3PH4g9f2LACAoCqhfiQKgHDVvdt2D4+z5ePDu7fdvS4ACFFqRSIArP3Js4cn2OyWm83M3c3McrM5m8cPPXXfmgAgSk0EFUC/88TeUZK0lM3ZcrecjCRH9m/9jgKqofpCBLBp4B/fkMzZnG3olo3kN/8Y2AQghmoTBRZv3jNOMmdnG3vOJMdf37wYUKkuUWD1zxskk7EDLZFs/Gw1oFJNosCmp0ZIy84O9WzkyJObAJXqCQps3HWGTMaOtkSe2bUR0FAxCqwaPEtmZ8d7Js9uXwFolYiiq/8kmZyV6Ik88diFUKkMBe44SCZnZXoi/3sLoNUgiu4hZzJWqiXmnd0QqQABNn9MM1auGT/eDEjHKZbtIjOr2DO5axm0s0LE9Q2asaLN2LgeMXSQAI9MMbHCE6ceBqRjFBe+QGZWeiZfuADaIRGX72N2Vrxn7u1F7IiIjUeYnJXviY2NiB0QcfNpJtZi4umbEdsu4rYJZtZk5sRtiG2muO8rZtZm5lf3Qdsq4p4v3Fij5l/ci9hGEbd9TmOtGr+4DbFtFDdM0VizxqkboG2i2HCSxto1nloPbQvBZW8zs4Yz37oU0gZBuvYysZYT3+iSMH+KF5hY04k7ofMW8TATazvxYcR5Evxoyry+3M78EDIvEpY2aKxxY2OpyHwohphZ64k7ofOg6GNmzWf2QVsm0nvUre7Mj/WKtErxe2bWfubvoC1S3Gbm9edmt0JbEqTrfzQWoPFwl4RWKB5nZhFm9kNbILLytHkZuJ1eKTI3xQ4mFmLiIHROAeun3EvBfepqhLkodjGxGBN3QecgYeOkeTm4TW4MMjvF08wsyMynobMSrBp1Lwn30ZWQ2Sh+ycyizPwldBYBC9+hlYXx7YUIMyn6aCxM4wPQmSTsYS6NzNeDzCBYP+leGu6T6yHTRfQzsTgT+xGnC/p3WnkY/6FhGsG3vqGXh/Obb0GaIrYys0AztyI2hbiXqUQS98YAQLB6hF4izpFVEECxmZlFmrkZ2vSMl4o/0wQZppWJcViAgCsn6WXinLwSQXGvGwvV/F5oxG+YSiVxG6KE3SWzOwi6hmmlYhzuAnrG6aXiHO8GrqWzWJ3XAFto5WLcAgwwl0vmADBYNoPAS2XzInCgbPbjnENlc+icJUdo5WI8sujS98vm/Usu/6hsPupdeZReLs5PVq4+VjbHVq89XjbH1674hFYuxqMrez4smw97Ln6vbN67ePGRsjmyOB5kLpfMgxF7y+YN4MWyeREYLJtBYKBsBoAttHIxbgGuoZeL8xqge5xeKs6xbqBrmFYqxuEuSNjNVCqJu4NEbCuZXyMq7jIvFbe7oAHrJuhl4pxYhwDIIVqZGA8JAMVTnssk+1PQpvtZKry/SbB6hF4izpHVEADhnH3MJZK575wAABFbS2UrYpPgW9/Qy8P5zbcgTQj6D1p5GP+uAdNG9DOVR2I/4nSC9ZPupeE+uR4yHSTsYS6NzD1BMKOij1Yaxj7oTAEL36aVhfHthQgzQfEL5rLI/AUUsxSsGHUvCfeRFQizgeIp5pLIfAqKWUvYMGleDm6TG4LMDooh5nLIHIJijgFXTbmXgvvUVQhzgWI7UykkbodiziIrTpqXgdvJFSJzg6KfuQwy+6FoYZAFh2klYBxeIKEVUPzYzOvPzW6BorWKPzDXX+YfoGixSO9Rt7ozP9or0iooNjPXXWYfFK1X/Ja53jKHoJhHCUuP0OrM2FgaZD4guPaseX25nfkhBPMb8ShTfSU+jIj5VuxkqqvEISjmPUjXXqZ6StzbJWH+ILjsbeY6ynz7MgjaUbHhFK1+jKc2QNGeihvO0urGOHUTFO0acfsXtHoxfnk7Ito34p4v3erE/Mv7ENHOivu/Zq6PzK/vh6K9I24bZ66LzPFbEdHuETeeZqqHxNM3IqL9IzY0mLz6PPH/GxDRiRE9e5m96jxzbw8iOlNxwU4yV1smd14ARacK8NAZpipLPPMQIOhcibi2QbeqMmfjWkRBRyuWvUDmSvJMvrAMik4XoO9jmlWPGT/uAwSdL4runcZk1WKJeagbKqhEBW47SCavDk/kf24BFFUpiq7+k2TyavBEnnjsQqigQhVYtWOKzN55nsmp7SsARbUGBTYMfUYm6yxL5GdDGwANqFxRYOOOT0nL3imejfx0x0ZABZUsCqx6okEyWSdYItl4YhWggsoWBRb3vTZGMmdvJ8+Z5NhrfYsBFVR6iAA29v/ta5I5m7eDWzaSX//tpxsBxIDKD6qAfGvr3lGStJTNW+eWk5Hkp/sGviWAakA9SgSAtVuePTzBZrfcbGbubmaWm83ZPPbmjnvXBABRUKcSBYBcfd+2V4fH2PKxQ69uu3stAIQoqN0gqmhe0H3NgwODLx54s/HeR0ePHfv4g3caB/e+uGPgwWu6FwBAUJWAuhaNghnjokt6V65ZveKyZQsjZpSogg4HVlA4IAwsAACQdQCdASqgAKAAPkUcikQioaEbXhZUKAREtQBl0OBsnzk/j+bvyH2z/EocfHPmQ9K+fv/TeqHzBf1h6UvmD/Yb9x/eO/437Ve6P/GeoB/i/6r6a3sn/4L/s+wB+zPpm/+v/e/CF/Yf+P+8/wM/rd/9v+J7gHoAcIB/S/OX3bfXfyC80fxj5T+0/2v9qP7r+zHxBf3HeV5w/4H9o9S/5H9ofyf96/bn80fi3/Vfl35i/Bz+r/vP7l/1j5BfyL+Xf4r+3ftr/ef3S+mb3f/d/3fuNtR/xf/N/y37YfAL7H/QP8v/e/3E/v/pL/2H5he4X51/ZP9r/hPyc+wD+Yf0L/Qf3L9xv8D////F9k/5zwKfuH+q/6HuA/zP+rf6//D/539u/pf/lv+l/jP8//6f997Tfz//Af8z/L/6v9rfsE/k39M/1397/y//q/yX///7/3d/+z28/t5/6/dJ/Xj/t/n+8UbFAmLcCUKddoNFqot1y3yLtRh4Bj6T48MLhW5OZuvtkjVOseRZOQEO/AoL47C+BMh9XqBULNuHvqlht+aBxujrkZEync+B3SgzQGwtqrHPwRq7IQ14bt/yedvq9YM+ZtSvGiIsQ22YxTW7XL5ksY5Dg5aL9Y8PQyXRt+xzTsyjpEmzVwakIAr0aZrqu0E9NYEjXbwoHlTfTa3pI/pQl/kWH7TNYaGfXG0/ggwrccPihyH1tcOMzUjocqr+4BdmioFVlmoHbfdiV1YyyezR5XwqHhbylL/B1YnEymd3vmfFWY2uKtv2J5B4AN5dkPCK3N1YkeSL71rne1/EGJBIzDguvM4H5uJLZmmwxWVQcRJu8WXxIinr5PC4jHRjqZBCwj1xln/TFAhAqRJYBHigTHrMefkWpjGNkxsfwlXhPSZi0FZhqZdskP5Yqwpug/MOXBLVx1YnvY5qPruhZfzxzEb+P8DriccsJJEFNyUmtuJfSPiIc6A5Lxnx3+dA3lI4hIrnPMgPd0WTPi97XlKj9pKDkh6jhLXVCJHQXji0tIqjc6C12Gely/xkPJQIJ27z/IIRd1jvcQS2l2RwPt1dbudIauxK7kFaSKsaDfT042QvZlovhfjX9d2lDATfADWwxOhjxdDuV2glx1kqJlfar+p7V9b+1foWixB/JqTZwH+C6CQN/GNo77eBpTA3bWHO2W/SQbIPqP9KR0M6cKVLlRqRlDhkI12D56aD+SXYaiAezEEEVfux04AF4erLfB945ZGfLNbpW3gq9/B+6UkXXpfLYjYAAP7/DWRkIffZ6RSN/czmhCwfQeL+P2+KbYiQmX1owPpEr66T0BAGzVsB8vmOzVdbRobq9gaYCSyR4757v+Wma+DAkbne+iLNOB7hyh/YeU2zyf4lrDk9yYSAYMT9i96Hvf8mmheAFDiTNeEHYewS1n88Mnvzy0UnzNOR4EXrgXi65jPZC7xdyfvHqyOCYahDQGOPNvB2IClRYEQ49UkJlE/l2s3ihqYImv7/B5GO6E+HI//3E4XjXIg4LedbH7Rc0UfO26cqLonIU+1xS0HIoGPLFGGvZhZlVJ57+TXU7Nd3xK+ljoMpwL90CqwbIz8RjoAy3uy4CM+43wnSX+mMRaxhkrIdJH6w/xTWxZZWbMJFY9XoP3lnbNVp4rtaBJgafH6E2g70ofkBjYeqfFrsJvjPeHryM3h3uFfOepM0f/2DMred+Ff1FzpwOGuk3JmnsLrLlZvgT4/CTmXbSVkrn1CFEw9rN4DZJjxpm/3ZGEjMSZIm8A1s1LcBd7tId7MROzv/J8OvbIqAs+f/rU+yrItDa0EadXk+xA+Ht9YeSx93QMM53B1SPQm7LNIQ49RM7zvxVucMwuXENS88ED9rpXHz3vB8RpOFg+FYdR8GK/Qdd2lYlB/7vMPD1JfhOH57VvvZOtQbP5p09VFyM/a6o3q1B8dKXpAM2s6RGsMUlfQVwTYHyjCn1/n/tmGsKjMZIDUou1ZMn+PyYvmj1cXqFQ/BufMjFnjq7gMUDGDjUg3KNroalAuB3JuDyrqkatKSn4BmyPi1IBvtzUzwQ9DV0023FHGB1rC9EdLdl8PDNd+i6SQLGC3TCmqC0kud/1LRLtbfBwK0+K/MOv2Nchh7rKGbvabNWiD/Iy2Pllir9SQwQkCO/QPIqYyGv15ATvZew5hrihoqhVtGbUq4b0yCFTVBU0n2bYc837GcG2iG4ZaClDxUeB0+L/fgefpV4dqmvXsNhNsyY+Oj2MpxV7jN+VI8QhucyfZXzlwVz5DJ54loYmxZD70Yn+JPLBMYnglfWuS8ncWb1QlXppgcP+6Geae239AIuWK5z4xjgwy98r4vsl12+cFCANUTlMez+ynwVY3+c1+ZXSJvt+b4Igwnx+SyVwK0dGD/FtCX+6Iok4OZ9HWAXkeufVVh6upBbVkpR0aNvdW2sQg836mvYptdbgIQLLtUFsJirPmVyH7R/OIrPmU37vV1vx31c4J9xTATbc+FaMCyW2/+pqajouVJ3xZuI80qj7x6/CpvF/uA73tKsdaTOmlZRov4PGl7Ju8QPdTeaNnOsbfBnmr1oObauZ22fOiLAYINXrHUebg19m/v+V9rYr/9ZQYbs1I+Un/R32eanCyFpF77QGNzWJiiGStnC+mIICzWDtjk/YoAJ4pFGQdFmf3zpmiWS/n9x4A98z6r6Nuhm3pIJXHEk4G1/n5mzjJimn3Fivudj3M8ddwniHgpg9Fk51gb5Wa+8xzfqMEdWBN0DDn/4IK/9Rlnreq3BE4+rXINb209uvnimkH34ieyIHs8Px+rZwvirsSJfg6V+9B+QmO4/YJGOhCoSlA8BAlQQJamKS3ReSxoq/FivYDTKhPWx/N22wyzksxkgppWZyRHMND7uJ3JSSJpFfk2XJsoa0/jsYdyMqJFIrvDtJQaSL7rjpFm6hu/j6BtLaArc3HN6Ru1KqYlbLkLQCKOO7upPw/Wmp8cP/tSvkz5n1UxJG4oc6QXd+ubo2S+FQ9YkOtMwj0XArOv5OFHAYtx8DVU6a1saGye/wBttc04Lr8kk/i6DezDu1CaB82cMlXI58LX1rMi1OPLCXpOetPKf9YQRAAjbiqdrjg0pj0mGXgTDNGX89nCXMyoN+ympmJHLIvADiBYEqRTKyhwXCOuslUosKVrh+OCYUQ/VocPVlj5W0PkhgAS6gk4k3IRU+UrNB7k6lFIzLcmVwP/YlnB82tw943MUi3gvMLIHtiDLLOq4UTOu4tjlmwro3srIKefnnAlcfZkmmywfyVjCb8oZe2CTH+LiXl6i1BJcCQXI6YG8mIo+s5c82XWulYkoT+kyqwfEnlxMkkSU2QAluCnNqrlYjnTcnnDHu3hbikjuHqEBl8UxS8JW4E+nQaEfxHrqshSEjm17iGElVFu0sbeEjXVzdzJVMyeWXJ/qCD3pCGqlHXiBONNeIOof5AK+YtRHehENmpUAUrMww75Zg6R8KCz54AedL2rbwPBcKlqQO8xmIGOv1OCws6z/d2Y/1Pd/0+BmFLmiVsMT/4OCEsA02pruRr2pvOWbF2ndrOHFlQKd82u1rsVrgbSh8MucxdG1Z2JXUWLf/50TVXICMt7zBRSFpq1vUCE40TSiH3RMzJkXgwKKMCMGDGiUdpv/LzO8lv4qBnfNr6PoPQXLbDdHAZxHYE1HfprBSkoQJ1gd6QwLnAlUA9c39ldOm9r3JxfKLEL3vDmfH8Pz66Gs5tdq71engaqVjrBOKPWvw9kCMsJSAPo/ElcV1kyzo9sldrqyMgS6HPdLUfPceQJh1tsxPzTFzMNm9Z75BFs4wbtCTNP4Wl53y4YNWQ3PaFoMqgSIamseKgJnRg7upX5U+Pl1LOGM1Dv/aEtCduaQvjEsyxlWqjpo2gD8uXyS9WkhD7heQqM55RwKuqkQgVmwpJ2TjyS4T7ove9FQdCtwKG8zl6aZtzsjht0QVHTKORTqZF0WcjT0WVQHr5g3juac+fvHfY81WzgA/uKUpt9xewPXDYEucifjEehTa+eeoozEx+7q02eSJJ6I0uMzuLSGWmuWoPe2HkuAPnhjze6COl7Hmueu9iRmnYRdiSvHX9kY5HAcKQJLJwQJOhIc9uuLZLjaWj1+4uNzp46yboENTAORF10YcwuMIq07mBRS/f1kRqdyAiBEtriKa3u3aPdKBdkOCp5WdEwTEX7+xEDsuuRetEWiznAsZmut1pe04Ckr+zlmvc4EBazSRaZoYlRLGZVuj7htW97uLwPN0omYhxb85SffH8oAIFLM681zHyqkFY1KAa0iqDGLG/3A2UtumzogPjVlzFKGR3PwzQSI1tFPMojnOGAEb8OIRcsmkbAoLA1F+nBRm7GEa4sJ9vwP1DYfjuyJtH0JEL0oaEYeOSGffIU+xjkiSAbTGyU+v7badu/CsehkzWe94lLHfwE/f3OtOo9egZLsEEaBRlxNFSQhIX8xzOHDxaCyg1+at0pu3GMvYB5sieU15lXuKlgxzk/cU7xMBpIpB9nHvuNSmgZoh3XVZ1kZxE4ufplJaVsfLttzDcSRp8hz1j/GCJd5Ha7QqkJhJDEp4/1vntrdpoFu3s1WZIbHgnz85Tp302I7MWXSmRiPkG9X11MLsrUuJhRQ4iFddb8L5j2cOYP2yjfgsD4DPAa1UHOnBaaezFjmE1oa0rbKy6LyyCfidCVttSvE/kS1taPawrpsraMDBEdC/Zmsgo4iv1Wjvy1SliRxaHritddSGRhH9qBevSjPDXcUKpH7mgD59tG217fday0XhfI+kWPlD/CAhphtayEZnUMqz8eoAoTAt8Yj6dbYSV9dRfBpvXCrmMiYTZuu44RiehCpPFQ8oxt91kFRQ0B8DEuHsz+YF02XHL9VcXtcmkZsp1UDHrXsyWdtY3cvC0aSv2dXJuGuAvnQN3LlosVK2amNbSDT7fQQ3F9M4hgVMuIFoljwTVMJbtcA3Hji3oxyMHISARb7cSuTBLL+Am/bZA6LzjtESZIXjSPIhUsWc5zNHYiwytHgiO6tvWKSzDJtULwxVTq9uxQz695isS0zUIZJIW1EBRf63BJPBOTdah5iq+m+NAweL5kpgI057mxdVLldYJz9C+Km60+HrHvOkSFC1P8CkyBooI3PsgKiejUN/tXmfpek4ItpOncEaz7nE/4lNpE7QbMA+F4pvj2cWO61Zp4k6IGL6kpg/zh+sJ5wjiTKvqWWR1XRpjbRi4FJlQTd+NOSAsIGZpQDp6kqPS3AsMjXGnrMQ7r6FAEfWH8NbADle+Ovzx6n2hir4pQXi55hhtU2cQN+0bPL98OxIHal2C3PpbnM7Dnhtv/7G1idncnGMyv5WPYsp56tAqTGDS0fG41rn44lDTURo8R9+8oq/hvyhtVGo/qKWFfClACQnCWoxogYHgx2guQUf8veaPyWgk3is1FwsZ47LU0FqC8S5hpLmMUIFQlHDtAH9ZmS7pmSKjR1CrghE+7BfGcLf0YJWyMzAbLu5Ud9IzKto7wvaxVj/dNNZcVA0dnMM8RRn/Zcg80dcLpzvXgeyAWEQMqovGHLfx0EF9pIGTyaAphsULCRF0eJw0xfbf0BXXH9tDd/Bnc3Feuab4rLMJKTuqOTpHjx7JoydUDdG/WDUQgJCfsnWwigARJpttKX+2Ewkzzc+ofzs808AEkI9rJFuQkar9/juwKGOgPAtDPEBNUnR3BlSpKPMNqx67qF+1v2P7UczOCCGTLYvB53aHkI8LMYLkgl6ATpmQrRQG/e44twNg//Nf+/jE7wR5sePB9eifimhV3ra4dgImMuclIsqJ5r/qw2hGnkTaatmICEJi9LgVYf0qUM00vKXTU0Xg5yZW6hhBaafkKn51rgpxQ/N8Tj3uixlMbd1UjDJLx9p5CgZ65vg7+wJo8P1ovOmL48/eGvKFUFn5SmEBP2i3/pAqsuC9kQlipb8Vk/fCtMvYTgN73Lv75eBdbNrv2+cQt2eqRzmcmAv4UhD7wHL0Sfv/0c6xmiPhRep8rqtaqWwpwx3PZbBqofhf2HaRAhSsnC+LEI2mtxYxb65seH0Kdw9EaLvlIqpNcz+A8Hy2WGWGosJvktFSKSt0AUcu38QKTFcejacjNSJ7f0equvKOZ9kSZN2P6j2pHcwWbmzdymEphwLc5BFvX3g/iXLZCXLfd+Yytpo4n1ZD5QoKpg53A78ApkrMde6Bo5iQkz8Zi1rAcvW24HRmq5yd7KfXxCcVFjdZxooty60T9AGUZKS/GqM1SHWMvixEYAnLOID6QVAroFi7wlMqcFLqGXWSJW2gVBuTolUzVK5xJ0s+fmMQs4psgrxLMaM+jfpzbzhlmmKvEqZdPjGUGofUJJC/MQ6cB80wUMkPYqpRhbDCSWIpyyRkSBFWbntJh5mfMWt32DQhPMEboKzLaLHKU5dooDy2rcJE/AMMttg++DtzuDxLiMt5SDNeFXpy6rDzEduU9w9XJFLRVV0yraYTJqy0VINafyPlLnSjmhhT0Wa/3x42JKK0/QNMjcG7PfyuYjzHw8xeqm8QY5iAJUZqK7pIa2x7XOWiLiuH8EZy9vWSzSesW09xFkTDZe/DrtRWhD1M96BqJ9iat/f4HZdz/ZuGQlzOo36/Yb949NwHwy8y7tuQymy1jovttXqxt1TVwO/4px7PCBz2MiCsEOq5pUp9ulXnPV1ecI0e5o0ajnHZUO1pj82uff8N+KWMGFaq9OG18wCZ4h7Qcr/RhYXFXCdupJ6+4PngxSNSG1IVx0p5FER3k4l48wZ72Qm+VMD2hqqMp98U+xN8z6gU+5fOq+xv4f5Djrno/hqUoePaagUlXWXqSYQUt/MN2oEos0/EG3U+yu02CjLG4fjQr5ckg9QQe8QC8y4xXN+WUUE02e30zDvmx02hwMoAtAVwbAbg5API3j69u/7zxblN80ZU6NMSq+0MsFIH9cj4DujcoR+K1OJfJYlqgwEg0Qo+6nK/U/1mUUdEzMaZkzo2qsZ5c5Qc9J5CAyyOX2flD0baPp97jZuWiXfaAvpE6FJhiH5RZVuA5UB2omhmDMxqQvd0bxNmxe4tXkVcnHm9e5/CQVVdkZ/nNVlkeZHgDpzFER8czYcUqxXeeT+FRW5y/cJlOsP42ey8VZqXgNN4vmlse6hYMo3RODVRSW1j8cA6Gomz0Ad6Rwsb79z5WA2/+XoYAIUjwxYX3YYYM1JLxqrORfV5nHsU+1hKAzZNqBThJYyInij/2kd7ZEbciokzOsag46qtp8cODmZbB26rjTqbinuyN94Y7YBCHaGmvl1j+udCrwwpxxZxCjy7iu7OIOi8aHWQ44kk7dTyLvw74GXH1QOv5EEbI16KVYsLKa7JJbd4G3viJR1quHnqoVq35lWOIiNAIXDeLpWLxcxf0oUuDu+B9LsbwARoe6qR/nQ99MyLlgRBApFNH8XM2yguJVNJHOxyOOHdkMK1ncepDZiHgvRRwOlukxclYaXqcwCVvXiB4azMkVV6kwKedseHCjPU1F0C4Dl5o3KhG8HObaTrHSwcbuP8fPJMgur0BSW/HH8uwZKvZ+QOI2hXSeJ02WTufXW/e4WZLFuoVeZNDeABnvoNBJORY0bxibfDsovdpXYkCfpYb8ssGh+iIH3Mot8F9rbHxYowBCgqW4VMDe6MOycGkv5L6zrcNxmO5uj4EB8mTAWt/tqTm26Fd65rjqaFumbQ6E3H2hqsoe4XsNTI5UF0q7EvULG9eUTFOtjrC24vhUJMnAIJbOm8v2LAYz6fXEaIh9y4tbhFU0j9w+RKphsLqlR3NufbdE6Pv1Nwg7KRyJLswzYhy6T13ThCPfi8V4+uwtXuGU6htYMjV+csnU2HogxZwduhQoIyEKCrPJheG3YuVLxZjN+twq5tvosOoDMM+xbwhh2KakGCcN5n0kh38K6Ne45Eao61fGqPas5sEgnI41rbYwQLjeIwe69NzmTOYtlwuaA1Qz5re1BEKJ9DkJWdJIwoJM/mnGuPPcrkRC7AmYNxqaxLS7ivr6bzsFwsRfjNddEXTxaLP81KqIVjXT6LX8IvnR4EU3uIRQGSgIRFAp6Y292TqzzsKgwXfWgPzy7Qtt3NPi3IXvvLrMYVt+QQR4HX1yEH4eSdt4C+hBEmcW6qzr+xE9Sbxv68oqrFr/2RbZ180kcaFWKmQu1QxnFkz4rIDxDXo3LZPD4rE5P0XR5Hukw+K5jy9XY+LCOdCAh8HOKwEHw3r1f4XVyi0AJYNeE8EpckZKMyQDA3GpN/olENXLq4bleZyrZax0paKMpCJstTkPVwo2Uii66F2DKP/Vtwp60CX3ZJ9YzfSrMcgYb4OUM28mnzR85wHQa7zN0c8FfYIUr8gHguv/FuODKmtDwOiUgz14xL0QFO+cXpUnLQBCPoIYQ8H4A4+y7ZpL5iSH+6RlSuS1WE10cSbnGCafbmVFuU411Xs19zAJduvllf8N9MLgBhWrkijQvEpKJ6Sj6n/iuvz9dnG7uoKWuGnrGNZpuVy3k/e8R84SLx24OoxvQWzOJOt32fnenyXezNElDbRyeqjcPs8j8n7SpWb6khpSlhhKaovpge6zlm9lvYTmJHPjJkP/wENR7n+b4cyTFMYnAA/47Bm3ikL0EQwm5cnLzlSbEAaFAoBckEzlSbbsgHxhtZmYfXEVZJT9XLY73slSvZJnXlBL5QMXDl56nZp4qqdgSC/HdjfRMSJWTl0juNR3obnXhVTbjcWxsaJuoM/AtMFcIIIkpLMSyQ+AcILPV4vJYTyN87BqjSLIlspECfYNNt664+YjcKFbwp43p6ZLavRbWYZpuv93ShApr4Osz7pwpENftI51spupEMsQHLp5+IiaqsmWTTz+Hh+WK5zxz2MzF8DW/eNysfRQmsfi+55I3BRcBgd4IgIpqZ3s6Z3RjMBk//HqHzJhXeRz0xdM6Vm42qOsnGPw9gYefCCyeUWkro5hAf1yYsGsAldQy5uUBKTB1gYJ2mKx0Jc4MSBTZpC5YaX/WTJwmVraJziH88XYcGlWnKsvZ5H4KORlvRTGkJKC9qO9Aj7VcLk9l8aJgoDPTHZZ9/i8m8WW+afxHES0o7Vg5RjbdqbtOHbLkVZJI2LZALRMowbRTS+8qdo30bJq0ByKjh/zSNGgPW7rvwHF/t2DZxQ5Ckff6f9nrbvzWZFm//8T9jUzPQ/UsQhb7kcsqQ7sZ6WBE+rleM0ahRhBzRq755x8S6/5kA9r9INkuSTqNMPNll6WPDFIFdFKlVLW8LcSBbSE27GYgPHaiwfDZ9+iw/hypnjerjot44iyIszGcM1ARJvrjgMbq7iyi0fHh4GlThQDFFg1eJM1PK36mx5cdH8/WKDb0ufvC5+n2eTuwPzGwzLUSfhMoQbN9g9PH909oyF7nRz0LmhDDQpV5P1C9CAKriR7zSj/q57EsV7WFoUzVqtET77QL4W0kPNPSgjRHY96K1/2JHBybiA0QsYTCa8UNTGSCyGuL9hKvFcWivqg4hnlgktrYl1oyicGOs6nSroCtAsFuPt+2n8dLEWJ5mndbyzo/16gkhNFfacTOJX/lGMlT5CgxarpSEMuj8vxiKg2mhuI7Br0QNOIKaythlPzOD+QbgDbEuZOXE5PtzU6oCmvta2C9r5NIeLUqJLhowdJVF/eC/tMzeocNWcWFXOs+jL6gX+T+Wg5i7Vrl6aRrxXl96TZUHHSQOr35Dsf/2BkEemzhHp3K4EsKVjFvhImDvcf77XQ3K3fHCpnbrzUu+qfxhIHhEzqOon8g8guMR1goj03XW/xTSiuaBdAzqm1BCT32mKCHYTeAVpgOGxf2xC67YVxIF4A1dtRH6kXYBZcGZhd+FmODhrOcsB0CkZnB+UHhQQ8Zc8GAPggaTRDf2wJe6Ols422nIE2C8DYyKYqCnRGdYmMXV2DaiJxWejj/lSPZXI9ptj/1j8t35AHwF28NywYXtm2tw5ySUEqegq2Bfnjr+VRUB3TvjvY6KC9sfzQM8Yd1ff1NsyuHht8ZSnuf+HFkchD6Qv5rbnO+Q/J3iK9GXv6iqcq7smTS9mPWEgF5fshepnh0uomImPGM002HRRal5aAj5tLa9y4Es2oXKvvTt17iL+uuD7jqBUgHS/Pnw+3d9LP+feuhsvoPVITdZcsQWwzU0clafEQIA1WqbkdoLzjdMYDz3nE66CYB+pE66T6kwDQD6CxvjWzEGQLXwS1iXN/Bz8SV2aNdt1z1KdhzopqqSYwLUpU8eITMR9qxWQzNR3cs2pGaJWxQTmNvshwzf2/PYC+cUi7UJdyo6Pj5x3VWr+/yW/z6SfrSiZkfWIsJkQOx9iqgojRPme79LQgAokv46beM/UTphEjWb2go4tqzX9xOwOZHLsEBcZqWbXk1MEL8UEsQ62IEyt4mMb91EwMXABx4xukVoXUnt4RktDFbRvyDqP9fU2UhmMPZ4uAIEXpn3gg9d9WcNAf+0Hv8m5jY3eMIuB8U5iTtVjohePGdnE16S7Vh/DsoTdWF33vGn3BgM4VB/7XwsouVZoF4T8fzltD3AQOcvCBZps/z3PZPSxmX4x8XvNWKSo7ybKUnb/JlpMzySJILugO9Z8gUxFmeePolQBgIiia3BRf7Tvh44g90NKHIRKWsTORkwHHy4hi8+mJnFi8f2A2gQpcMcN9kMSOo9AffyownKRrQUwrMfxVHbNksE+DHbRfA6rfyBDoxLv/0xQakLX96W8ihSTk2VQScoFLv3nteVbxzajD4Q7DNKJ1vIWqwUycoOwk6HuiyybX3G6Co0huLyvbaM08l/iw1RBmfSk3shyywMXl5qDe8VEqGCXndDLLuclfD2kWKsv1MQvv4j0vLwh1TnKyUq/mODcHjBGZye5NipjZ1DMZsFwsIJDJHSqiu3fAW3x147PBoaZ4RxcBxLNgonbFFWvl+Gjue2+FRkshpBsLrm1ux2oVPA0LLUjmm+kef9ifJDyzXTFfoihEG/wfmVrpqDr22bFKYN5FgFMsPSlSWsWxpTMYATG45rZYiTiNK2uTd+ZuzUPIfLY5YS0BLIz9ji4M+kB0+wyHjqTtuNEiT35PEqWrVd5PL12OQ9OZ/uHX668c7XKFsETAXMDQtcdTyDPLG6PG1RZVOZIuQUz4UIze32llixVt7B0z82bBiA+tiXiMCWKVtpxEu2CuBH3nmw419g/qv9LP3/vR+uT60BoLDzwzBJalh9pPsDMNweyWv2oYIu8jHFY4D5oDcfRQTOfBYfltbFwJW5QUHEbkT+zkiSrsrNZ9mX6LExOBCuE8pKfPZyJ4+iwAUZgFyeu58MfGz4ut3sSWymp7X9j3O/k+Dab3HDNDhaWEIzu0R2l2YcMbPBXdiyImlqgG3PFHxjsSRw6nKe70SsV8snz3QgK1IL0tXD6Aq6odtYssJBL8FAIO9EcGdQ6DbBQWue3SIR7JHcgBUau4CJmXbjMS2clR7ZS3t5a6Ar5Uc13MIU5jvknPOztJCVHF2QZkRwzV9zTcX0snc6JJlzTaQ5cxze04+V8Z5EGHE2L4KYkYN1GQ4Wf9BOaUSgzNIthGdpSN4/o7rBLyiMs+hpjzBpKg7A3pbN5/1Rq8iHiDWrJJxD8z9oiD9YbPwJZt2x/ZHTPoEs3fpDU/4AulGat+iEv3xX+4LU/jwyx5/yBNYFlSXTQvEpE1Gycap+2URgsw4/S9HC88SMoWMFzLibRcQFkjHRguBCfBayNsp2F1yV7VpWGUPOShm7EaxggZphRNbb0osjxC/PhYLX3G6qS1HOuNbAQ4H5cn/7MojwSd7vn6ashOAsQToxQR22STo79uaY2Viwl4/T8IsYdZOD1/JFJ/hQuMJGZjPInP+XOctHoGyzY+LPmaeaFdnrO716b/fCv5uLK3sQOJWoH3PZZiSIyNmKBSGylX5i+qr6J4pLLJrDK7AENQCTPGIWice39Sxeb9H67DaZLO2HVyXqhIdnVwxhn6pqEJJz+eAuhyrbQ6sP3hQ8xuWKu5OrhoN3HueatA514F10TwDPNxX/lh+suie11+39P4RSn/xUbNF8ur0OdAX0jlCdMS0DjlW/Hc4lRmCc1tyMR6CzStMXdf9KKHKYOfDJKce0srweU3tIrxBnX+WB3KZBXlOzw/GSkjT0v/nTMnVnVXKtUSYDVAvFeHVmwcfGB2XTfhsYvOrHwZhFD7omiQIZx7JUGl52aLe4Fo0bak5G4LpvwH+L/gWe+8Bphkxhsm+dcgNzsQVDwlz4Iax9d44/tHius9FDICPcphtgyAE2e4vxuuYZs5HQs07TDCuEQpc03XqZzC/IcunftfHBqhCWlp4c7mFZ64uxd6DU7oA1VZE5/SOlwmsGOEx+foDSZ8w5EX3exPdNm8kLDvshCDeswalRJIWa4L2jR6Y9bwxfzy8dnPQgQJyapKcvmMP9z9UzkfTClmsUr1YHPf/SXnZyl9UHt2We6dEzj5XACED9gKIerRzFaNR02yE5HXx3Te9OLXwXRNApVlUXHG260OL/bMWDx5tpLxznqqk4bkCr72U5ZA17lBA6CRkxv7FaeZX8c59WZs5ng/hGAPfeWP2BV+cxSmiX0p3BtbEJabsL9u7Om2ugsHpFyiZCvvj42Xo5Pj3Ha7Xd9aKxIDMhZkDWWyHvOLISfLCfQZFiw7+Cliei1C4jzKyyxVgCvp/2Tv0/LEumnOeNfU3VW2ePGQ0bXAH7pKFk1UvojNJjHSXIMjfw3rp9z2LtEPtZ7BHXPKI31L13ABgiGIhn1im5rvl4oZVpEOJGhlxNzYfopMb7jNEJQnQ/RysyE7Aszi99sjJpK4cxVndsaIajob1IpBMyCtukChueQxjz3qPfOgBKRCb6GHt0fiWDZ0IvnNy06QM6ooPkVz/Y5IZru7H//9feNCaeXasHBmjdJm+w28KIVSXV29Bu/9MvRqs/cy/erMtIspEuXdgyKMw7bnNja7OJ3x+Vj88rsqBElHRGnKaHuqA2B6gXZgMrKiZtFmHkeWWV2zNj7ThAef8MFtIMHfC5VivsHqz8dPmowZOdGbiz0NFtuTvjAcZn5NjpRcFEeyT5FjRqSd1UBIRMlfPkf9cgyjVh4bvh0KI16Xxe3k4lnS+vTTNPz22HpHpa8Y5oZluJARUMcfWs3ZN9Iv4lFhFaTO171u+MEizhQXOZFZ7OICMwffTcvaBafPdgy3MNBP0/5J3ZMXUKXEaKg2i2uZdnrsWvf5JqaRiHr8z52snrsjw56KIRlu7DCjxGl7a6a01tSdFkkZkT5DIVYFAB1krhCFZ3Q5o/IprYlGOIxXEsj+9j91afpdqLOpaJnTI3hEvNULWNvX+yVufO4ky5kJV9V/74kMlXGE9lI1yNzfyeJ+DNEugrZ7sFGoxi4FAdhSMlOweCgUtWShA6DJy9GWawGwfXPchtMi6vn7YCP2yMkBMZYtNpSK9qPY4dknlad7yesQSA+NdBNSrCX6FsamhINGiQmWmEuQejMD7grJBiANGxOCUt9Vkjbt3ZNmc2HYMYZaeBS4jehrx8VRO3SSRplkgcBD9vguYx1pWtduamOXB4DMP0gOU0elMAVFxSPWvwqc9xbEekU4Zr90vjL/GRimqG8ALoaZadgIIBJgVrAvoPhWjRqY5Fs8NjTP9WiWh3VPR0RvVH4CzLO6jwDAkAvrYjd7Lgy2UrnAvnG4Eu7Us2CXzUwr7boF/b8a8Jtas3NUBTjKbdVBwrGYx8ORp26dRjN3GtyrLCU8IKN3JFuCWKV5wCXp+g43qsxVkJyyXsdEgRm9NlZ20LbJtixcybqhEj4r/znFQhXpBcA5KpFTVtLG01ak4RDn7HwOYrdGoTXxIMjUD/sj5aSUT2xv4O/FQKxyAoEpqVrnoGwfFNdpD5m1A8wHSIvl8iDU/OxFq+v+nNPSmRGCM/J7VKBe6HBu4+39qgAaj3rFy7b9Wp48MIjdQm9zTvNukdsAWFuaWyPZarwb3/RI5hMQGYqBpkK1IUZRbtOE0VtJhaxk2+/liKJd1S8NAluKf8BUbM7AAAExUXM46mTnA0OphhccH55WusjTnMvTv40gvK623VRaH4ogCTukJwatK4KAbRIR7Bqn35F9CEli5kimnPoRHncu1AOC5er/iZkOTGWFa15bWHHwas3xNd9jJfEZHcfmgshLAiPaTmHhE6QWNhapeSVeXhSF/R0W1BXhphByEQree4YCtVgEyrD0FZqE8wq998zXQVLpsiG27olEMGgIY9wu2S/hEgw+NvffPMa5tOUi0NbIwWNV1ry7DCI7oNK6+xG3EehXBCMATFx1H4DXU1GyTqpAEC4Ww4kybQ9nqGBw1f1vKpi5tiEIbJy317Wz0Nst6ElWv3pKVLhbqYA/2kbH8vf9Fi+Pio6VsklruW+yMtApy0i42ZAEYvlAh3mXeVx7fiXqezN7qd7m3pBQhgcverSo5xAL69djFh+X8/twgFPelwOK+ztXwyoQMLNg8VlMucfrs3ERb+qy+hMsYqfyOfqJwXOe0XtrSYW68mb2wm8Mun8DGUp+fmhIUDec/7Q3F4U7PgMvFBk+XRhnhwiuPASpM5LUFG3go/+cu//7DanxhcvnEuy63LyfmKsxe+jd0WRd+AgU8qa+AN888NYfCd1mKJQpGgkCbjDVxcvbcRQETYS2RZiAvApITXo71oYPPMWp0ttT2Tmcq/gmYM/xBSYFL6sp/dhiTxXb/ixQkhibvFbh92BXeTm+H3CBVKoMmGotyQ+iZGGiYfdWXKBexUld2i3p+xU0OA9bfQY377tps3fy4iRclWM1iW4DHMvzTciArpWgeP58POuK75qOShRv4nd8he1WN5ihrU8E8DcAMAqwj8XnXZwsD/APp0UTCRk4au9tH5q2Ln/j+hAcP/4HTmD5QRAFYcwRZ4u4ERBCiy1B68iTEU9BJ9hyHj4+JRZ99cMxmA99Fb5X8u4xT0z5K6axYXOPJ+ntN2+cHAnuz4ErzCFNRrD44BjckR2gyUqD4dfuX5370LMgzrMXaLoXflxVIGSMkz+7qmzn9kXSFScrsk2F3g47yBvsvLOCf+gaCQAAAAAAA==" alt="Sello Benshalyahu, El Hebreo de Venezuela" width="56" height="56">
+    <div><h1>Litoscopio</h1><p data-i18n="tagline"></p><p class="firma">Benshalyahu · El Hebreo de Venezuela</p></div>
+  </div>
+  <label class="lang"><span data-i18n="lang"></span>
+    <select id="langSel" aria-label="Idioma / Language"></select>
+  </label>
+</claude-header>
+
+<div class="tabs"><nav id="tabs" class="wrap">
+  <a href="#identify" data-v="identify" data-i18n="tab_identify"></a>
+  <a href="#tests" data-v="tests" data-i18n="tab_tests"></a>
+  <a href="#catalog" data-v="catalog" data-i18n="tab_catalog"></a>
+  <a href="#learn" data-v="learn" data-i18n="tab_learn"></a>
+  <a href="#collection" data-v="collection" data-i18n="tab_collection"></a>
+</nav></div>
+
+<main class="wrap">
+
+<!-- IDENTIFY -->
+<section id="v-identify" class="stack">
+  <div><h2 data-i18n="id_title"></h2><p class="lead" data-i18n="id_sub"></p></div>
+  <div class="grid2">
+    <div class="panel stack">
+      <div id="keyBox" class="stack" hidden>
+        <h3 data-i18n="key_title"></h3>
+        <p class="muted" style="margin:0;font-size:.85rem" data-i18n="key_help"></p>
+        <div class="row"><input type="password" id="apiKey" autocomplete="off" style="flex:1;min-width:0" data-i18n-ph="key_ph"><button class="btn small" id="keySave" data-i18n="key_save"></button></div>
+        <span id="keyMsg" class="muted" style="font-size:.82rem"></span>
+      </div>
+      <div class="drop">
+        <label class="btn primary" for="photoIn"><span data-i18n="add_photos"></span></label>
+        <input id="photoIn" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" multiple hidden>
+        <span class="muted" style="font-size:.84rem" data-i18n="photos_hint"></span>
+        <div class="thumbs" id="thumbs"></div>
+      </div>
+      <label class="f"><span data-i18n="host_label"></span><input type="text" id="hostIn" data-i18n-ph="host_ph"></label>
+      <label class="f"><span data-i18n="loc_label"></span><input type="text" id="locIn" data-i18n-ph="loc_ph"></label>
+      <label class="f"><span data-i18n="notes_label"></span><textarea id="notesIn" data-i18n-ph="notes_ph"></textarea></label>
+      <label class="check"><input type="checkbox" id="useTests" checked><span><span data-i18n="include_tests"></span> <span class="tnum" id="testCount"></span></span></label>
+      <label class="check"><input type="checkbox" id="deep"><span data-i18n="deep"></span></label>
+      <div class="row">
+        <button class="btn primary" id="analyzeBtn" data-i18n="analyze"></button>
+        <button class="btn" id="stopBtn" hidden data-i18n="stop"></button>
+      </div>
+      <div id="idMsg" class="note" hidden></div>
+    </div>
+    <div class="panel stack" id="result"></div>
+  </div>
+</section>
+
+<!-- TESTS -->
+<section id="v-tests" class="stack" hidden>
+  <div class="row" style="justify-content:space-between;align-items:flex-end">
+    <div><h2 data-i18n="t_title"></h2><p class="lead" data-i18n="t_sub"></p></div>
+    <button class="btn small" id="resetTests" data-i18n="reset"></button>
+  </div>
+  <div class="tests" id="testsGrid"></div>
+  <h2 style="margin-top:10px" data-i18n="matches"></h2>
+  <div id="matches" class="cards"></div>
+</section>
+
+<!-- CATALOG -->
+<section id="v-catalog" class="stack" hidden>
+  <div><h2 data-i18n="cat_title"></h2><p class="lead" data-i18n="cat_sub"></p></div>
+  <div class="row"><input type="search" id="catSearch" style="max-width:360px" data-i18n-ph="search_ph"><span class="muted" style="font-size:.82rem" data-i18n="illus_note"></span></div>
+  <div class="row chips" id="catFilter"></div>
+  <div id="catalog" class="cards"></div>
+</section>
+
+<!-- LEARN -->
+<section id="v-learn" class="stack" hidden>
+  <div><h2 data-i18n="lv_title"></h2><p class="lead" data-i18n="lv_sub"></p></div>
+  <div class="panel stack">
+    <div class="prog"><span data-i18n="progress"></span><div class="bar"><i id="progBar" style="width:0"></i></div><span class="mono" id="progTxt"></span></div>
+    <div id="levels" class="stack"></div>
+  </div>
+  <div class="grid2">
+    <div class="panel stack">
+      <h3 data-i18n="quiz_title"></h3>
+      <p class="muted" style="margin:0;font-size:.88rem" data-i18n="quiz_sub"></p>
+      <div id="quiz" class="stack"></div>
+    </div>
+    <div class="panel stack">
+      <h3 data-i18n="kit_title"></h3>
+      <ul class="kit" id="kit"></ul>
+      <h3 data-i18n="g_safety"></h3>
+      <ul class="clean" id="safety"></ul>
+    </div>
+  </div>
+  <div class="panel stack">
+    <h3 data-i18n="g_mohs"></h3>
+    <div style="overflow-x:auto"><table class="mohstab" id="mohsTab"></table></div>
+    <p class="muted" style="margin:0;font-size:.85rem" data-i18n="g_disclaimer"></p>
+  </div>
+</section>
+
+<!-- COLLECTION -->
+<section id="v-collection" class="stack" hidden>
+  <h2 data-i18n="col_title"></h2>
+  <div id="coll" class="coll"></div>
+</section>
+</main>
+
+<script>
+"use strict";
+/* ---------------- i18n ---------------- */
+const LANGS={es:"Español",en:"English",pt:"Português",fr:"Français",de:"Deutsch",it:"Italiano"};
+const LANG_NAME={es:"Spanish",en:"English",pt:"Portuguese",fr:"French",de:"German",it:"Italian"};
+const I18N={
+es:{tagline:"Identificador de rocas y minerales",lang:"Idioma",tab_identify:"Identificar",tab_tests:"Pruebas",tab_catalog:"Catálogo",tab_learn:"Ruta del minero",tab_collection:"Colección",
+id_title:"Identifica el mineral incrustado",id_sub:"Sube fotos del fragmento dentro de la roca. Claude analiza color, brillo, forma y la roca que lo contiene, y te dice qué pruebas lo confirman.",
+add_photos:"Tomar o subir fotos",photos_hint:"Una foto de cerca y otra más amplia. Moja la piedra para resaltar los colores y usa luz natural.",remove:"Quitar",
+host_label:"Roca que lo contiene",host_ph:"Ej.: granito, basalto, pizarra… (si lo sabes)",loc_label:"Lugar",loc_ph:"Región o país donde la encontraste",notes_label:"Notas",notes_ph:"Tamaño, qué pasó al taladrar, olor, chispas, color del polvo…",
+include_tests:"Incluir mis pruebas de campo",deep:"Análisis profundo (más lento, más preciso)",analyze:"Identificar",analyzing:"Analizando la muestra…",stop:"Detener",no_photo:"Agrega al menos una foto.",
+ai_off:"La identificación por foto no está disponible aquí. Las pruebas, el catálogo y la ruta funcionan sin conexión.",
+key_title:"Clave de API de Claude",key_help:"Para identificar por foto en la app instalada, pega tu clave de API de Anthropic (console.anthropic.com). Se guarda solo en este teléfono y cada análisis se cobra en tu cuenta.",key_ph:"sk-ant-…",key_save:"Guardar",key_saved:"Clave guardada en este dispositivo.",
+example:"Ejemplo",example_note:"Así se verá el resultado de tus fotos.",summary:"Resumen",candidates:"Minerales probables",host_rock:"Roca huésped",observed:"Lo que se observa",obs_color:"Color",obs_luster:"Brillo",obs_habit:"Forma",obs_texture:"Textura",distinguish:"Cómo distinguirlo",next_tests:"Pruebas para confirmar",safety:"Seguridad",value:"Valor e interés",photo_tips:"Para una mejor foto",save:"Guardar en colección",saved:"Guardado ✓",follow_ph:"Pregunta algo sobre esta muestra…",send:"Enviar",thinking:"Pensando…",
+err_not_granted:"No se dio permiso para usar Claude. Usa las pruebas de campo.",err_rate:"Demasiadas consultas seguidas. Intenta de nuevo en un momento.",err_image:"No se pudo leer esa imagen. Prueba con una foto JPG o PNG.",err_refused:"Claude no pudo analizar esta solicitud. Cambia la foto o las notas.",err_json:"La respuesta llegó incompleta. Toca Identificar otra vez.",err_generic:"Falló la conexión. Intenta otra vez.",err_key:"Falta la clave de API o no es válida.",err_offline:"Sin conexión a internet. Usa las pruebas de campo.",
+t_title:"Pruebas de campo",t_sub:"Haz cada prueba con herramientas sencillas y marca lo que observas. Los minerales posibles se ordenan por coincidencia.",need:"Necesitas:",how:"Cómo hacerla",reset:"Limpiar pruebas",matches:"Minerales que coinciden",no_matches:"Marca al menos una prueba para ver coincidencias.",match:"coincidencia",yes:"Sí lo atrae",no:"No lo atrae",acid_fizz:"Burbujea",acid_powder:"Solo en polvo",acid_none:"No reacciona",sg:"Densidad",
+tt_magnet:"Prueba del imán",tn_magnet:"un imán de nevera y un hilo",th_magnet:"Cuelga el imán de un hilo y acércalo a la muestra. Si el imán se mueve o se pega, el mineral es magnético: casi seguro magnetita. La hematita y la pirita no lo atraen.",
+tt_streak:"Prueba de la raya",tn_streak:"porcelana blanca sin esmaltar (el reverso de un azulejo)",th_streak:"Frota la muestra con fuerza sobre la porcelana y mira el color del polvo. Es más fiable que el color del mineral: la pirita deja raya negro verdosa y el oro, amarilla.",
+tt_hard:"Prueba de dureza",tn_hard:"uña, moneda de cobre, navaja de acero y un vidrio",th_hard:"Intenta rayar la muestra con cada herramienta, de la más blanda a la más dura. Limpia la marca con el dedo: si se borra era polvo, no una raya.",
+tt_acid:"Prueba del vinagre",tn_acid:"vinagre blanco o ácido clorhídrico diluido y un gotero",th_acid:"Pon una gota sobre la muestra. Si burbujea es un carbonato (calcita, malaquita). La dolomita solo burbujea si primero la raspas hasta hacer polvo.",
+tt_luster:"Prueba del brillo",tn_luster:"luz natural y la muestra limpia y seca",th_luster:"Gira la muestra bajo la luz. ¿Brilla como metal, como vidrio, como perla o es opaca como la tierra?",
+tt_color:"Prueba del color",tn_color:"luz natural; moja la muestra",th_color:"Mira el color en una superficie fresca, no en la cara oxidada. El color engaña: el cuarzo, por ejemplo, puede tener muchos colores.",
+tt_habit:"Prueba de la lupa",tn_habit:"lupa de 10× o la cámara del teléfono con zoom",th_habit:"Observa la forma de los cristales: cubos, prismas largos, láminas que se separan, fibras o masas redondeadas.",
+tt_density:"Prueba del peso",tn_density:"tu mano, o una balanza de cocina y un vaso con agua",th_density:"Sopesa la muestra frente a una piedra común del mismo tamaño. Para medirla: densidad = peso en el aire ÷ (peso en el aire − peso sumergido en agua).",
+tt_smell:"Prueba del olor",tn_smell:"la broca o un martillo",th_smell:"Huele el polvo justo al taladrar o golpear. Olor a ajo indica arsénico (arsenopirita): detente y ventila. Olor a azufre indica sulfuros como pirita o esfalerita.",
+h1:"La uña lo raya (1–2,5)",h2:"La moneda de cobre lo raya (2,5–3,5)",h3:"La navaja lo raya (3,5–5,5)",h4:"Raya el vidrio; la lima lo raya (5,5–6,5)",h5:"Raya el vidrio y el acero (6,5+)",
+d_light:"Ligera (< 3)",d_medium:"Normal (3–5)",d_heavy:"Muy pesada (> 5)",sm_garlic:"Huele a ajo",sm_sulfur:"Huele a azufre",sm_none:"Sin olor",
+s_white:"Blanca",s_black:"Negra",s_greenblack:"Negro verdosa",s_redbrown:"Rojo pardo",s_yellowbrown:"Pardo amarillenta",s_green:"Verde",s_blue:"Azul",s_gray:"Gris plomo",s_gold:"Amarillo dorado",s_copper:"Rojo cobre",s_red:"Rojo escarlata",
+lu_metallic:"Metálico",lu_submetallic:"Submetálico",lu_vitreous:"Vítreo",lu_pearly:"Nacarado",lu_silky:"Sedoso",lu_resinous:"Resinoso",lu_earthy:"Terroso",lu_greasy:"Graso",lu_adamantine:"Adamantino",
+c_colorless:"Incoloro",c_white:"Blanco",c_gray:"Gris",c_black:"Negro",c_brass:"Latón",c_gold:"Dorado",c_silver:"Plateado",c_copper:"Cobrizo",c_red:"Rojo",c_pink:"Rosado",c_orange:"Naranja",c_yellow:"Amarillo",c_green:"Verde",c_blue:"Azul",c_purple:"Violeta",c_brown:"Marrón",
+hb_cubic:"Cubos",hb_octahedral:"Octaedros",hb_dodecahedral:"Dodecaedros",hb_prismatic:"Prismas",hb_tabular:"Tablas",hb_platy:"Láminas",hb_rhombohedral:"Romboedros",hb_fibrous:"Fibras",hb_botryoidal:"Racimos redondeados",hb_granular:"Granos",hb_massive:"Masivo",
+f_toxic:"Tóxico: no inhales el polvo",f_ore:"Mena metálica",f_gem:"Puede ser gema",f_valuable:"Valioso",f_foolsgold:"«Oro de los tontos»",
+o_ign:"Rocas ígneas",o_sed:"Rocas sedimentarias",o_met:"Rocas metamórficas",o_vein:"Vetas",occurs:"Dónde aparece",
+cat_title:"Catálogo de minerales",cat_sub:"Cada ficha muestra la forma típica del cristal, sus tonalidades, dureza, brillo, raya y dónde suele aparecer.",search_ph:"Buscar mineral…",illus_note:"Ilustraciones de la forma típica, no fotografías.",all:"Todos",
+tones:"Tonalidades",streak_l:"Raya",luster_l:"Brillo",habit_l:"Formas",hard_l:"Dureza",magnetic:"Magnético",fizzes:"Burbujea con ácido",fizz_powder:"Burbujea en polvo",
+col_title:"Tu colección",col_empty:"Aún no has guardado muestras. Identifica una y toca «Guardar en colección».",col_open:"Ver resultado",col_delete:"Borrar",col_sure:"¿Borrar de verdad?",
+lv_title:"Ruta del minero",lv_sub:"Cinco niveles para pasar de aficionado a minero profesional. Marca cada paso cuando lo domines.",progress:"Progreso",
+lv1_t:"Ojo de campo",lv1_a:"Haz las nueve pruebas con al menos cinco muestras distintas.",lv1_b:"Memoriza la escala de Mohs y tus herramientas de referencia.",lv1_c:"Lleva una libreta de campo: lugar, roca, foto y resultado de cada prueba.",
+lv2_t:"Lee las rocas",lv2_a:"Distingue ígneas (cristales entrelazados: granito, basalto), sedimentarias (capas y granos: arenisca, caliza) y metamórficas (bandas o láminas: pizarra, esquisto, gneis).",lv2_b:"Relaciona mineral y roca: granates en esquistos, olivino en basalto, pirita en pizarras.",lv2_c:"Aprende a reconocer vetas de cuarzo y zonas de contacto entre rocas.",
+lv3_t:"Indicadores de mena",lv3_a:"Vetas de cuarzo con óxidos de hierro rojizos (sombrero de hierro o «gossan») pueden esconder sulfuros y oro.",lv3_b:"Manchas verdes o azules señalan cobre (malaquita, azurita).",lv3_c:"Arenas negras pesadas en los ríos son magnetita y a veces acompañan al oro: aprende a batear.",
+lv4_t:"Seguridad y herramientas",lv4_a:"Arma tu kit básico y llévalo siempre.",lv4_b:"Taladra en húmedo y con mascarilla: el polvo de sílice causa silicosis.",lv4_c:"Nunca entres solo a túneles, pozos o minas abandonadas.",
+lv5_t:"Profesional",lv5_a:"Estudia geología o técnico en minas, y aprende a leer mapas geológicos y a usar GPS.",lv5_b:"Envía tus mejores muestras a un laboratorio (ensayo al fuego para oro, análisis químico).",lv5_c:"La minería necesita permisos o concesiones del Estado: consulta a la autoridad minera de tu país antes de explotar o vender minerales.",
+kit_title:"Kit básico del minero",kit:"Martillo de geólogo|Lupa de 10×|Imán|Placa de porcelana (raya)|Navaja de acero|Vinagre o HCl diluido y gotero|Gafas y mascarilla N95|Libreta, GPS y bolsas de muestras|Batea para ríos|Guantes de trabajo",
+quiz_title:"Práctica: ¿qué mineral es?",quiz_sub:"Lee las pistas y elige. Así entrenas el ojo con las propiedades reales.",quiz_next:"Otro mineral",quiz_right:"¡Correcto!",quiz_wrong:"No. Era",quiz_score:"Aciertos",
+g_mohs:"Escala de Mohs",g_safety:"Seguridad al taladrar",g_safe:"Taladra en húmedo o con mascarilla N95/FFP2: el polvo de cuarzo (sílice) daña los pulmones.|Usa gafas de protección: los cristales saltan al romperse.|Si sospechas arsénico (olor a ajo), mercurio (cinabrio rojo) o asbesto (fibras), no taladres en seco y lávate las manos.|No pruebes minerales con la lengua ni los calientes en interiores.",
+g_disclaimer:"Una foto no confirma un mineral. Para valor comercial o minerales tóxicos, confirma con un laboratorio o un geólogo.",
+tool_nail:"Uña",tool_coin:"Moneda de cobre",tool_knife:"Navaja de acero",tool_glass:"Vidrio",tool_plate:"Porcelana",
+ex_summary:"Cubos metálicos color latón incrustados en una pizarra gris oscura: muy probablemente pirita.",ex_why:"Brillo metálico, color latón y cristales cúbicos con estrías.",ex_t1:"Prueba de la raya: negro verdosa = pirita; amarilla dorada = oro.",ex_t2:"Prueba de dureza: la navaja no la raya (pirita) o sí la raya (calcopirita).",ex_t3:"Prueba del imán: no debe atraerlo; si lo atrae, hay magnetita o pirrotina."},
+
+en:{tagline:"Rock & mineral identifier",lang:"Language",tab_identify:"Identify",tab_tests:"Tests",tab_catalog:"Catalog",tab_learn:"Miner's path",tab_collection:"Collection",
+id_title:"Identify the embedded mineral",id_sub:"Upload photos of the fragment inside the rock. Claude reads color, luster, shape and the host rock, and tells you which tests confirm it.",
+add_photos:"Take or upload photos",photos_hint:"One close-up and one wider shot. Wet the stone to bring out colors and use daylight.",remove:"Remove",
+host_label:"Host rock",host_ph:"E.g. granite, basalt, slate… (if you know)",loc_label:"Place",loc_ph:"Region or country where you found it",notes_label:"Notes",notes_ph:"Size, what happened while drilling, smell, sparks, powder color…",
+include_tests:"Include my field tests",deep:"Deep analysis (slower, more accurate)",analyze:"Identify",analyzing:"Analyzing the sample…",stop:"Stop",no_photo:"Add at least one photo.",
+ai_off:"Photo identification isn't available here. Tests, catalog and the path work offline.",
+key_title:"Claude API key",key_help:"To identify by photo in the installed app, paste your Anthropic API key (console.anthropic.com). It stays on this phone and each analysis is billed to your account.",key_ph:"sk-ant-…",key_save:"Save",key_saved:"Key saved on this device.",
+example:"Example",example_note:"This is how your photo results will look.",summary:"Summary",candidates:"Likely minerals",host_rock:"Host rock",observed:"What's visible",obs_color:"Color",obs_luster:"Luster",obs_habit:"Shape",obs_texture:"Texture",distinguish:"How to tell it apart",next_tests:"Tests to confirm",safety:"Safety",value:"Value and interest",photo_tips:"For a better photo",save:"Save to collection",saved:"Saved ✓",follow_ph:"Ask something about this sample…",send:"Send",thinking:"Thinking…",
+err_not_granted:"Permission to use Claude wasn't given. Use the field tests.",err_rate:"Too many requests in a row. Try again in a moment.",err_image:"That image couldn't be read. Try a JPG or PNG photo.",err_refused:"Claude couldn't analyze this request. Change the photo or notes.",err_json:"The answer came back incomplete. Tap Identify again.",err_generic:"The connection failed. Try again.",err_key:"The API key is missing or invalid.",err_offline:"No internet connection. Use the field tests.",
+t_title:"Field tests",t_sub:"Do each test with simple tools and mark what you see. Possible minerals are ranked by match.",need:"You need:",how:"How to do it",reset:"Clear tests",matches:"Matching minerals",no_matches:"Mark at least one test to see matches.",match:"match",yes:"Attracts it",no:"Doesn't attract",acid_fizz:"Fizzes",acid_powder:"Only as powder",acid_none:"No reaction",sg:"Density",
+tt_magnet:"Magnet test",tn_magnet:"a fridge magnet and a thread",th_magnet:"Hang the magnet on a thread and bring it close. If it swings or sticks, the mineral is magnetic: almost certainly magnetite. Hematite and pyrite don't attract it.",
+tt_streak:"Streak test",tn_streak:"unglazed white porcelain (the back of a tile)",th_streak:"Rub the sample firmly on the porcelain and look at the powder color. It's more reliable than the mineral's color: pyrite leaves a greenish-black streak, gold a yellow one.",
+tt_hard:"Hardness test",tn_hard:"fingernail, copper coin, steel knife and glass",th_hard:"Try to scratch the sample with each tool, softest first. Wipe the mark: if it rubs off it was powder, not a scratch.",
+tt_acid:"Vinegar test",tn_acid:"white vinegar or dilute hydrochloric acid and a dropper",th_acid:"Put one drop on the sample. If it fizzes it's a carbonate (calcite, malachite). Dolomite only fizzes once scraped to powder.",
+tt_luster:"Luster test",tn_luster:"daylight and a clean, dry sample",th_luster:"Turn the sample in the light. Does it shine like metal, glass, pearl, or is it dull like earth?",
+tt_color:"Color test",tn_color:"daylight; wet the sample",th_color:"Check the color on a fresh surface, not the weathered face. Color can mislead: quartz, for instance, comes in many colors.",
+tt_habit:"Hand-lens test",tn_habit:"a 10× hand lens or your phone camera zoomed in",th_habit:"Look at the crystal shape: cubes, long prisms, sheets that peel apart, fibers or rounded masses.",
+tt_density:"Weight test",tn_density:"your hand, or a kitchen scale and a glass of water",th_density:"Heft the sample against an ordinary stone of the same size. To measure: density = weight in air ÷ (weight in air − weight in water).",
+tt_smell:"Smell test",tn_smell:"the drill bit or a hammer",th_smell:"Smell the dust right after drilling or striking. A garlic smell means arsenic (arsenopyrite): stop and ventilate. A sulfur smell points to sulfides such as pyrite or sphalerite.",
+h1:"Fingernail scratches it (1–2.5)",h2:"Copper coin scratches it (2.5–3.5)",h3:"Knife scratches it (3.5–5.5)",h4:"Scratches glass; a file scratches it (5.5–6.5)",h5:"Scratches glass and steel (6.5+)",
+d_light:"Light (< 3)",d_medium:"Normal (3–5)",d_heavy:"Very heavy (> 5)",sm_garlic:"Garlic smell",sm_sulfur:"Sulfur smell",sm_none:"No smell",
+s_white:"White",s_black:"Black",s_greenblack:"Greenish black",s_redbrown:"Reddish brown",s_yellowbrown:"Yellowish brown",s_green:"Green",s_blue:"Blue",s_gray:"Lead gray",s_gold:"Golden yellow",s_copper:"Copper red",s_red:"Scarlet",
+lu_metallic:"Metallic",lu_submetallic:"Submetallic",lu_vitreous:"Glassy",lu_pearly:"Pearly",lu_silky:"Silky",lu_resinous:"Resinous",lu_earthy:"Earthy",lu_greasy:"Greasy",lu_adamantine:"Adamantine",
+c_colorless:"Colorless",c_white:"White",c_gray:"Gray",c_black:"Black",c_brass:"Brass",c_gold:"Gold",c_silver:"Silver",c_copper:"Copper",c_red:"Red",c_pink:"Pink",c_orange:"Orange",c_yellow:"Yellow",c_green:"Green",c_blue:"Blue",c_purple:"Purple",c_brown:"Brown",
+hb_cubic:"Cubes",hb_octahedral:"Octahedra",hb_dodecahedral:"Dodecahedra",hb_prismatic:"Prisms",hb_tabular:"Tablets",hb_platy:"Sheets",hb_rhombohedral:"Rhombohedra",hb_fibrous:"Fibers",hb_botryoidal:"Rounded clusters",hb_granular:"Grains",hb_massive:"Massive",
+f_toxic:"Toxic: don't breathe the dust",f_ore:"Metal ore",f_gem:"Can be a gem",f_valuable:"Valuable",f_foolsgold:"“Fool's gold”",
+o_ign:"Igneous rocks",o_sed:"Sedimentary rocks",o_met:"Metamorphic rocks",o_vein:"Veins",occurs:"Found in",
+cat_title:"Mineral catalog",cat_sub:"Each card shows the typical crystal shape, color range, hardness, luster, streak and where it usually occurs.",search_ph:"Search minerals…",illus_note:"Illustrations of the typical shape, not photographs.",all:"All",
+tones:"Color range",streak_l:"Streak",luster_l:"Luster",habit_l:"Shapes",hard_l:"Hardness",magnetic:"Magnetic",fizzes:"Fizzes in acid",fizz_powder:"Fizzes as powder",
+col_title:"Your collection",col_empty:"No samples saved yet. Identify one and tap “Save to collection”.",col_open:"View result",col_delete:"Delete",col_sure:"Really delete?",
+lv_title:"Miner's path",lv_sub:"Five levels from hobbyist to professional miner. Tick each step once you've mastered it.",progress:"Progress",
+lv1_t:"Field eye",lv1_a:"Do all nine tests on at least five different samples.",lv1_b:"Memorize the Mohs scale and your reference tools.",lv1_c:"Keep a field notebook: place, rock, photo and each test result.",
+lv2_t:"Read the rocks",lv2_a:"Tell igneous (interlocking crystals: granite, basalt), sedimentary (layers and grains: sandstone, limestone) and metamorphic (bands or sheets: slate, schist, gneiss) apart.",lv2_b:"Link mineral and rock: garnets in schist, olivine in basalt, pyrite in slate.",lv2_c:"Learn to spot quartz veins and contact zones between rocks.",
+lv3_t:"Ore indicators",lv3_a:"Quartz veins with rusty iron oxides (iron cap or “gossan”) can hide sulfides and gold.",lv3_b:"Green or blue stains point to copper (malachite, azurite).",lv3_c:"Heavy black sand in rivers is magnetite and sometimes comes with gold: learn to pan.",
+lv4_t:"Safety and tools",lv4_a:"Build your basic kit and always carry it.",lv4_b:"Drill wet and wear a mask: silica dust causes silicosis.",lv4_c:"Never enter tunnels, shafts or abandoned mines alone.",
+lv5_t:"Professional",lv5_a:"Study geology or mining technology, and learn to read geological maps and use GPS.",lv5_b:"Send your best samples to a lab (fire assay for gold, chemical analysis).",lv5_c:"Mining needs state permits or concessions: check with your country's mining authority before extracting or selling minerals.",
+kit_title:"Miner's basic kit",kit:"Geologist's hammer|10× hand lens|Magnet|Streak plate|Steel knife|Vinegar or dilute HCl and dropper|Goggles and N95 mask|Notebook, GPS and sample bags|Gold pan|Work gloves",
+quiz_title:"Practice: which mineral is it?",quiz_sub:"Read the clues and pick one. It trains your eye on real properties.",quiz_next:"Next mineral",quiz_right:"Correct!",quiz_wrong:"No. It was",quiz_score:"Score",
+g_mohs:"Mohs scale",g_safety:"Drilling safety",g_safe:"Drill wet or wear an N95/FFP2 mask: quartz (silica) dust damages the lungs.|Wear safety glasses: crystals fly when they break.|If you suspect arsenic (garlic smell), mercury (red cinnabar) or asbestos (fibers), don't drill dry and wash your hands.|Don't taste minerals or heat them indoors.",
+g_disclaimer:"A photo doesn't confirm a mineral. For commercial value or toxic minerals, confirm with a lab or a geologist.",
+tool_nail:"Fingernail",tool_coin:"Copper coin",tool_knife:"Steel knife",tool_glass:"Glass",tool_plate:"Porcelain",
+ex_summary:"Brass-colored metallic cubes embedded in dark gray slate: most likely pyrite.",ex_why:"Metallic luster, brass color and striated cubic crystals.",ex_t1:"Streak test: greenish black = pyrite; golden yellow = gold.",ex_t2:"Hardness test: the knife doesn't scratch it (pyrite) or does (chalcopyrite).",ex_t3:"Magnet test: it shouldn't attract; if it does, magnetite or pyrrhotite is present."},
+
+pt:{tagline:"Identificador de rochas e minerais",lang:"Idioma",tab_identify:"Identificar",tab_tests:"Testes",tab_catalog:"Catálogo",tab_learn:"Rota do minerador",tab_collection:"Coleção",
+id_title:"Identifique o mineral incrustado",id_sub:"Envie fotos do fragmento dentro da rocha. O Claude analisa cor, brilho, forma e a rocha hospedeira, e diz quais testes o confirmam.",
+add_photos:"Tirar ou enviar fotos",photos_hint:"Uma foto de perto e outra mais ampla. Molhe a pedra para realçar as cores e use luz natural.",remove:"Remover",
+host_label:"Rocha hospedeira",host_ph:"Ex.: granito, basalto, ardósia… (se souber)",loc_label:"Local",loc_ph:"Região ou país onde encontrou",notes_label:"Notas",notes_ph:"Tamanho, o que aconteceu ao perfurar, cheiro, faíscas, cor do pó…",
+include_tests:"Incluir meus testes de campo",deep:"Análise profunda (mais lenta, mais precisa)",analyze:"Identificar",analyzing:"Analisando a amostra…",stop:"Parar",no_photo:"Adicione pelo menos uma foto.",
+ai_off:"A identificação por foto não está disponível aqui. Testes, catálogo e rota funcionam offline.",
+key_title:"Chave de API do Claude",key_help:"Para identificar por foto no app instalado, cole sua chave de API da Anthropic (console.anthropic.com). Ela fica só neste telefone e cada análise é cobrada na sua conta.",key_ph:"sk-ant-…",key_save:"Salvar",key_saved:"Chave salva neste dispositivo.",
+example:"Exemplo",example_note:"Assim ficará o resultado das suas fotos.",summary:"Resumo",candidates:"Minerais prováveis",host_rock:"Rocha hospedeira",observed:"O que se observa",obs_color:"Cor",obs_luster:"Brilho",obs_habit:"Forma",obs_texture:"Textura",distinguish:"Como distinguir",next_tests:"Testes para confirmar",safety:"Segurança",value:"Valor e interesse",photo_tips:"Para uma foto melhor",save:"Salvar na coleção",saved:"Salvo ✓",follow_ph:"Pergunte algo sobre esta amostra…",send:"Enviar",thinking:"Pensando…",
+err_not_granted:"Não foi dada permissão para usar o Claude. Use os testes de campo.",err_rate:"Muitas consultas seguidas. Tente de novo em instantes.",err_image:"Não foi possível ler essa imagem. Tente uma foto JPG ou PNG.",err_refused:"O Claude não pôde analisar este pedido. Mude a foto ou as notas.",err_json:"A resposta veio incompleta. Toque em Identificar de novo.",err_generic:"A conexão falhou. Tente de novo.",err_key:"A chave de API está faltando ou é inválida.",err_offline:"Sem internet. Use os testes de campo.",
+t_title:"Testes de campo",t_sub:"Faça cada teste com ferramentas simples e marque o que observa. Os minerais possíveis são ordenados por coincidência.",need:"Você precisa:",how:"Como fazer",reset:"Limpar testes",matches:"Minerais que coincidem",no_matches:"Marque pelo menos um teste para ver coincidências.",match:"coincidência",yes:"Atrai",no:"Não atrai",acid_fizz:"Efervesce",acid_powder:"Só em pó",acid_none:"Não reage",sg:"Densidade",
+tt_magnet:"Teste do ímã",tn_magnet:"um ímã de geladeira e um fio",th_magnet:"Pendure o ímã num fio e aproxime da amostra. Se ele se mover ou grudar, o mineral é magnético: quase certamente magnetita. Hematita e pirita não atraem.",
+tt_streak:"Teste do traço",tn_streak:"porcelana branca sem esmalte (o verso de um azulejo)",th_streak:"Esfregue a amostra com força na porcelana e veja a cor do pó. É mais confiável que a cor do mineral: a pirita deixa traço preto esverdeado e o ouro, amarelo.",
+tt_hard:"Teste de dureza",tn_hard:"unha, moeda de cobre, canivete de aço e um vidro",th_hard:"Tente riscar a amostra com cada ferramenta, da mais mole à mais dura. Limpe a marca com o dedo: se sair, era pó, não um risco.",
+tt_acid:"Teste do vinagre",tn_acid:"vinagre branco ou ácido clorídrico diluído e um conta-gotas",th_acid:"Pingue uma gota na amostra. Se efervescer, é um carbonato (calcita, malaquita). A dolomita só reage depois de raspada em pó.",
+tt_luster:"Teste do brilho",tn_luster:"luz natural e a amostra limpa e seca",th_luster:"Gire a amostra sob a luz. Brilha como metal, vidro, pérola ou é fosca como terra?",
+tt_color:"Teste da cor",tn_color:"luz natural; molhe a amostra",th_color:"Veja a cor numa superfície fresca, não na face oxidada. A cor engana: o quartzo, por exemplo, tem muitas cores.",
+tt_habit:"Teste da lupa",tn_habit:"lupa de 10× ou a câmera do celular com zoom",th_habit:"Observe a forma dos cristais: cubos, prismas longos, lâminas que se separam, fibras ou massas arredondadas.",
+tt_density:"Teste do peso",tn_density:"sua mão, ou uma balança de cozinha e um copo com água",th_density:"Compare o peso da amostra com uma pedra comum do mesmo tamanho. Para medir: densidade = peso no ar ÷ (peso no ar − peso submerso).",
+tt_smell:"Teste do cheiro",tn_smell:"a broca ou um martelo",th_smell:"Cheire o pó logo ao perfurar ou bater. Cheiro de alho indica arsênio (arsenopirita): pare e ventile. Cheiro de enxofre indica sulfetos como pirita ou esfalerita.",
+h1:"A unha risca (1–2,5)",h2:"A moeda de cobre risca (2,5–3,5)",h3:"O canivete risca (3,5–5,5)",h4:"Risca o vidro; a lima risca (5,5–6,5)",h5:"Risca vidro e aço (6,5+)",
+d_light:"Leve (< 3)",d_medium:"Normal (3–5)",d_heavy:"Muito pesada (> 5)",sm_garlic:"Cheiro de alho",sm_sulfur:"Cheiro de enxofre",sm_none:"Sem cheiro",
+s_white:"Branco",s_black:"Preto",s_greenblack:"Preto esverdeado",s_redbrown:"Castanho avermelhado",s_yellowbrown:"Castanho amarelado",s_green:"Verde",s_blue:"Azul",s_gray:"Cinza chumbo",s_gold:"Amarelo dourado",s_copper:"Vermelho cobre",s_red:"Escarlate",
+lu_metallic:"Metálico",lu_submetallic:"Submetálico",lu_vitreous:"Vítreo",lu_pearly:"Nacarado",lu_silky:"Sedoso",lu_resinous:"Resinoso",lu_earthy:"Terroso",lu_greasy:"Gorduroso",lu_adamantine:"Adamantino",
+c_colorless:"Incolor",c_white:"Branco",c_gray:"Cinza",c_black:"Preto",c_brass:"Latão",c_gold:"Dourado",c_silver:"Prateado",c_copper:"Acobreado",c_red:"Vermelho",c_pink:"Rosa",c_orange:"Laranja",c_yellow:"Amarelo",c_green:"Verde",c_blue:"Azul",c_purple:"Violeta",c_brown:"Marrom",
+hb_cubic:"Cubos",hb_octahedral:"Octaedros",hb_dodecahedral:"Dodecaedros",hb_prismatic:"Prismas",hb_tabular:"Tabular",hb_platy:"Lâminas",hb_rhombohedral:"Romboedros",hb_fibrous:"Fibras",hb_botryoidal:"Cachos arredondados",hb_granular:"Grãos",hb_massive:"Maciço",
+f_toxic:"Tóxico: não inale o pó",f_ore:"Minério metálico",f_gem:"Pode ser gema",f_valuable:"Valioso",f_foolsgold:"«Ouro de tolo»",
+o_ign:"Rochas ígneas",o_sed:"Rochas sedimentares",o_met:"Rochas metamórficas",o_vein:"Veios",occurs:"Onde aparece",
+cat_title:"Catálogo de minerais",cat_sub:"Cada ficha mostra a forma típica do cristal, as tonalidades, dureza, brilho, traço e onde costuma aparecer.",search_ph:"Buscar mineral…",illus_note:"Ilustrações da forma típica, não fotografias.",all:"Todos",
+tones:"Tonalidades",streak_l:"Traço",luster_l:"Brilho",habit_l:"Formas",hard_l:"Dureza",magnetic:"Magnético",fizzes:"Efervesce com ácido",fizz_powder:"Efervesce em pó",
+col_title:"Sua coleção",col_empty:"Nenhuma amostra salva ainda. Identifique uma e toque em «Salvar na coleção».",col_open:"Ver resultado",col_delete:"Apagar",col_sure:"Apagar mesmo?",
+lv_title:"Rota do minerador",lv_sub:"Cinco níveis para ir de amador a minerador profissional. Marque cada passo quando dominá-lo.",progress:"Progresso",
+lv1_t:"Olho de campo",lv1_a:"Faça os nove testes com pelo menos cinco amostras diferentes.",lv1_b:"Memorize a escala de Mohs e suas ferramentas de referência.",lv1_c:"Mantenha uma caderneta de campo: local, rocha, foto e resultado de cada teste.",
+lv2_t:"Leia as rochas",lv2_a:"Distinga ígneas (cristais entrelaçados: granito, basalto), sedimentares (camadas e grãos: arenito, calcário) e metamórficas (bandas ou lâminas: ardósia, xisto, gnaisse).",lv2_b:"Relacione mineral e rocha: granadas em xistos, olivina em basalto, pirita em ardósias.",lv2_c:"Aprenda a reconhecer veios de quartzo e zonas de contato entre rochas.",
+lv3_t:"Indicadores de minério",lv3_a:"Veios de quartzo com óxidos de ferro avermelhados (chapéu de ferro ou «gossan») podem esconder sulfetos e ouro.",lv3_b:"Manchas verdes ou azuis indicam cobre (malaquita, azurita).",lv3_c:"Areias pretas pesadas nos rios são magnetita e às vezes acompanham o ouro: aprenda a batear.",
+lv4_t:"Segurança e ferramentas",lv4_a:"Monte seu kit básico e leve sempre.",lv4_b:"Perfure molhado e com máscara: o pó de sílica causa silicose.",lv4_c:"Nunca entre sozinho em túneis, poços ou minas abandonadas.",
+lv5_t:"Profissional",lv5_a:"Estude geologia ou técnico em mineração, e aprenda a ler mapas geológicos e usar GPS.",lv5_b:"Envie suas melhores amostras a um laboratório (ensaio de fogo para ouro, análise química).",lv5_c:"A mineração exige licenças ou concessões do Estado: consulte a autoridade de mineração do seu país antes de extrair ou vender minerais.",
+kit_title:"Kit básico do minerador",kit:"Martelo de geólogo|Lupa de 10×|Ímã|Placa de porcelana|Canivete de aço|Vinagre ou HCl diluído e conta-gotas|Óculos e máscara N95|Caderneta, GPS e sacos de amostras|Bateia|Luvas de trabalho",
+quiz_title:"Prática: que mineral é?",quiz_sub:"Leia as pistas e escolha. Assim você treina o olho com propriedades reais.",quiz_next:"Outro mineral",quiz_right:"Correto!",quiz_wrong:"Não. Era",quiz_score:"Acertos",
+g_mohs:"Escala de Mohs",g_safety:"Segurança ao perfurar",g_safe:"Perfure molhado ou use máscara N95/PFF2: o pó de quartzo (sílica) danifica os pulmões.|Use óculos de proteção: os cristais saltam ao quebrar.|Se suspeitar de arsênio (cheiro de alho), mercúrio (cinábrio vermelho) ou amianto (fibras), não perfure a seco e lave as mãos.|Não prove minerais com a língua nem os aqueça em ambientes fechados.",
+g_disclaimer:"Uma foto não confirma um mineral. Para valor comercial ou minerais tóxicos, confirme com um laboratório ou um geólogo.",
+tool_nail:"Unha",tool_coin:"Moeda de cobre",tool_knife:"Canivete de aço",tool_glass:"Vidro",tool_plate:"Porcelana",
+ex_summary:"Cubos metálicos cor de latão incrustados numa ardósia cinza-escura: muito provavelmente pirita.",ex_why:"Brilho metálico, cor de latão e cristais cúbicos estriados.",ex_t1:"Teste do traço: preto esverdeado = pirita; amarelo dourado = ouro.",ex_t2:"Teste de dureza: o canivete não risca (pirita) ou risca (calcopirita).",ex_t3:"Teste do ímã: não deve atrair; se atrair, há magnetita ou pirrotita."},
+
+fr:{tagline:"Identificateur de roches et minéraux",lang:"Langue",tab_identify:"Identifier",tab_tests:"Tests",tab_catalog:"Catalogue",tab_learn:"Parcours du mineur",tab_collection:"Collection",
+id_title:"Identifiez le minéral inclus",id_sub:"Envoyez des photos du fragment dans la roche. Claude analyse couleur, éclat, forme et roche encaissante, et vous dit quels tests le confirment.",
+add_photos:"Prendre ou envoyer des photos",photos_hint:"Une photo rapprochée et une plus large. Mouillez la pierre pour faire ressortir les couleurs et utilisez la lumière du jour.",remove:"Retirer",
+host_label:"Roche encaissante",host_ph:"Ex. : granite, basalte, ardoise… (si vous savez)",loc_label:"Lieu",loc_ph:"Région ou pays de la trouvaille",notes_label:"Notes",notes_ph:"Taille, ce qui s'est passé au perçage, odeur, étincelles, couleur de la poudre…",
+include_tests:"Inclure mes tests de terrain",deep:"Analyse approfondie (plus lente, plus précise)",analyze:"Identifier",analyzing:"Analyse de l'échantillon…",stop:"Arrêter",no_photo:"Ajoutez au moins une photo.",
+ai_off:"L'identification par photo n'est pas disponible ici. Tests, catalogue et parcours fonctionnent hors ligne.",
+key_title:"Clé API Claude",key_help:"Pour identifier par photo dans l'app installée, collez votre clé API Anthropic (console.anthropic.com). Elle reste sur ce téléphone et chaque analyse est facturée sur votre compte.",key_ph:"sk-ant-…",key_save:"Enregistrer",key_saved:"Clé enregistrée sur cet appareil.",
+example:"Exemple",example_note:"Voici à quoi ressemblera le résultat de vos photos.",summary:"Résumé",candidates:"Minéraux probables",host_rock:"Roche encaissante",observed:"Ce qu'on observe",obs_color:"Couleur",obs_luster:"Éclat",obs_habit:"Forme",obs_texture:"Texture",distinguish:"Comment le distinguer",next_tests:"Tests pour confirmer",safety:"Sécurité",value:"Valeur et intérêt",photo_tips:"Pour une meilleure photo",save:"Ajouter à la collection",saved:"Enregistré ✓",follow_ph:"Posez une question sur cet échantillon…",send:"Envoyer",thinking:"Réflexion…",
+err_not_granted:"L'autorisation d'utiliser Claude n'a pas été donnée. Utilisez les tests de terrain.",err_rate:"Trop de requêtes d'affilée. Réessayez dans un instant.",err_image:"Impossible de lire cette image. Essayez une photo JPG ou PNG.",err_refused:"Claude n'a pas pu analyser cette demande. Changez la photo ou les notes.",err_json:"La réponse est incomplète. Touchez Identifier à nouveau.",err_generic:"La connexion a échoué. Réessayez.",err_key:"La clé API est absente ou invalide.",err_offline:"Pas de connexion internet. Utilisez les tests de terrain.",
+t_title:"Tests de terrain",t_sub:"Faites chaque test avec des outils simples et cochez ce que vous observez. Les minéraux possibles sont classés par correspondance.",need:"Il vous faut :",how:"Comment faire",reset:"Effacer les tests",matches:"Minéraux correspondants",no_matches:"Cochez au moins un test pour voir les correspondances.",match:"correspondance",yes:"L'attire",no:"Ne l'attire pas",acid_fizz:"Effervescence",acid_powder:"Seulement en poudre",acid_none:"Aucune réaction",sg:"Densité",
+tt_magnet:"Test de l'aimant",tn_magnet:"un aimant de frigo et un fil",th_magnet:"Suspendez l'aimant à un fil et approchez-le. S'il bouge ou colle, le minéral est magnétique : presque sûrement de la magnétite. L'hématite et la pyrite ne l'attirent pas.",
+tt_streak:"Test du trait",tn_streak:"porcelaine blanche non émaillée (le dos d'un carreau)",th_streak:"Frottez fermement l'échantillon sur la porcelaine et regardez la couleur de la poudre. C'est plus fiable que la couleur du minéral : la pyrite laisse un trait noir verdâtre, l'or un trait jaune.",
+tt_hard:"Test de dureté",tn_hard:"ongle, pièce en cuivre, couteau en acier et verre",th_hard:"Essayez de rayer l'échantillon avec chaque outil, du plus tendre au plus dur. Essuyez la marque : si elle part, c'était de la poudre, pas une rayure.",
+tt_acid:"Test du vinaigre",tn_acid:"vinaigre blanc ou acide chlorhydrique dilué et un compte-gouttes",th_acid:"Déposez une goutte. S'il y a effervescence, c'est un carbonate (calcite, malachite). La dolomite ne réagit qu'une fois réduite en poudre.",
+tt_luster:"Test de l'éclat",tn_luster:"lumière du jour et un échantillon propre et sec",th_luster:"Tournez l'échantillon dans la lumière. Brille-t-il comme du métal, du verre, une perle, ou est-il mat comme de la terre ?",
+tt_color:"Test de la couleur",tn_color:"lumière du jour ; mouillez l'échantillon",th_color:"Regardez la couleur sur une cassure fraîche, pas sur la face altérée. La couleur trompe : le quartz, par exemple, existe en de nombreuses couleurs.",
+tt_habit:"Test de la loupe",tn_habit:"une loupe 10× ou l'appareil photo du téléphone zoomé",th_habit:"Observez la forme des cristaux : cubes, longs prismes, feuillets qui se séparent, fibres ou masses arrondies.",
+tt_density:"Test du poids",tn_density:"votre main, ou une balance de cuisine et un verre d'eau",th_density:"Soupesez l'échantillon face à une pierre ordinaire de même taille. Pour mesurer : densité = poids dans l'air ÷ (poids dans l'air − poids dans l'eau).",
+tt_smell:"Test de l'odeur",tn_smell:"le foret ou un marteau",th_smell:"Sentez la poussière juste après le perçage ou un choc. Une odeur d'ail signale de l'arsenic (arsénopyrite) : arrêtez et aérez. Une odeur de soufre signale des sulfures comme la pyrite ou la sphalérite.",
+h1:"L'ongle le raye (1–2,5)",h2:"La pièce en cuivre le raye (2,5–3,5)",h3:"Le couteau le raye (3,5–5,5)",h4:"Raye le verre ; la lime le raye (5,5–6,5)",h5:"Raye le verre et l'acier (6,5+)",
+d_light:"Léger (< 3)",d_medium:"Normal (3–5)",d_heavy:"Très lourd (> 5)",sm_garlic:"Odeur d'ail",sm_sulfur:"Odeur de soufre",sm_none:"Sans odeur",
+s_white:"Blanc",s_black:"Noir",s_greenblack:"Noir verdâtre",s_redbrown:"Brun rouge",s_yellowbrown:"Brun jaune",s_green:"Vert",s_blue:"Bleu",s_gray:"Gris plomb",s_gold:"Jaune doré",s_copper:"Rouge cuivre",s_red:"Écarlate",
+lu_metallic:"Métallique",lu_submetallic:"Submétallique",lu_vitreous:"Vitreux",lu_pearly:"Nacré",lu_silky:"Soyeux",lu_resinous:"Résineux",lu_earthy:"Terreux",lu_greasy:"Gras",lu_adamantine:"Adamantin",
+c_colorless:"Incolore",c_white:"Blanc",c_gray:"Gris",c_black:"Noir",c_brass:"Laiton",c_gold:"Doré",c_silver:"Argenté",c_copper:"Cuivré",c_red:"Rouge",c_pink:"Rose",c_orange:"Orange",c_yellow:"Jaune",c_green:"Vert",c_blue:"Bleu",c_purple:"Violet",c_brown:"Brun",
+hb_cubic:"Cubes",hb_octahedral:"Octaèdres",hb_dodecahedral:"Dodécaèdres",hb_prismatic:"Prismes",hb_tabular:"Tablettes",hb_platy:"Feuillets",hb_rhombohedral:"Rhomboèdres",hb_fibrous:"Fibres",hb_botryoidal:"Grappes arrondies",hb_granular:"Grains",hb_massive:"Massif",
+f_toxic:"Toxique : ne respirez pas la poussière",f_ore:"Minerai métallique",f_gem:"Peut être une gemme",f_valuable:"Précieux",f_foolsgold:"« Or des fous »",
+o_ign:"Roches ignées",o_sed:"Roches sédimentaires",o_met:"Roches métamorphiques",o_vein:"Filons",occurs:"Où on le trouve",
+cat_title:"Catalogue des minéraux",cat_sub:"Chaque fiche montre la forme typique du cristal, les teintes, la dureté, l'éclat, le trait et où on le trouve.",search_ph:"Rechercher un minéral…",illus_note:"Illustrations de la forme typique, pas des photos.",all:"Tous",
+tones:"Teintes",streak_l:"Trait",luster_l:"Éclat",habit_l:"Formes",hard_l:"Dureté",magnetic:"Magnétique",fizzes:"Effervescent à l'acide",fizz_powder:"Effervescent en poudre",
+col_title:"Votre collection",col_empty:"Aucun échantillon enregistré. Identifiez-en un et touchez « Ajouter à la collection ».",col_open:"Voir le résultat",col_delete:"Supprimer",col_sure:"Vraiment supprimer ?",
+lv_title:"Parcours du mineur",lv_sub:"Cinq niveaux pour passer d'amateur à mineur professionnel. Cochez chaque étape une fois maîtrisée.",progress:"Progression",
+lv1_t:"Œil de terrain",lv1_a:"Faites les neuf tests sur au moins cinq échantillons différents.",lv1_b:"Mémorisez l'échelle de Mohs et vos outils de référence.",lv1_c:"Tenez un carnet de terrain : lieu, roche, photo et résultat de chaque test.",
+lv2_t:"Lire les roches",lv2_a:"Distinguez ignées (cristaux imbriqués : granite, basalte), sédimentaires (couches et grains : grès, calcaire) et métamorphiques (bandes ou feuillets : ardoise, schiste, gneiss).",lv2_b:"Reliez minéral et roche : grenats dans les schistes, olivine dans le basalte, pyrite dans les ardoises.",lv2_c:"Apprenez à repérer les filons de quartz et les zones de contact entre roches.",
+lv3_t:"Indices de minerai",lv3_a:"Des filons de quartz avec oxydes de fer rouillés (chapeau de fer ou « gossan ») peuvent cacher des sulfures et de l'or.",lv3_b:"Des taches vertes ou bleues signalent le cuivre (malachite, azurite).",lv3_c:"Les sables noirs lourds des rivières sont de la magnétite, parfois avec de l'or : apprenez l'orpaillage à la batée.",
+lv4_t:"Sécurité et outils",lv4_a:"Constituez votre kit de base et emportez-le toujours.",lv4_b:"Percez à l'eau et portez un masque : la poussière de silice cause la silicose.",lv4_c:"N'entrez jamais seul dans des tunnels, puits ou mines abandonnées.",
+lv5_t:"Professionnel",lv5_a:"Étudiez la géologie ou les techniques minières, et apprenez à lire des cartes géologiques et à utiliser un GPS.",lv5_b:"Envoyez vos meilleurs échantillons à un laboratoire (essai au feu pour l'or, analyse chimique).",lv5_c:"L'exploitation minière exige des permis ou concessions de l'État : renseignez-vous auprès de l'autorité minière de votre pays avant d'extraire ou de vendre.",
+kit_title:"Kit de base du mineur",kit:"Marteau de géologue|Loupe 10×|Aimant|Plaque de porcelaine|Couteau en acier|Vinaigre ou HCl dilué et compte-gouttes|Lunettes et masque N95|Carnet, GPS et sacs à échantillons|Batée|Gants de travail",
+quiz_title:"Entraînement : quel minéral ?",quiz_sub:"Lisez les indices et choisissez. Vous entraînez l'œil sur de vraies propriétés.",quiz_next:"Minéral suivant",quiz_right:"Correct !",quiz_wrong:"Non. C'était",quiz_score:"Score",
+g_mohs:"Échelle de Mohs",g_safety:"Sécurité au perçage",g_safe:"Percez à l'eau ou portez un masque FFP2/N95 : la poussière de quartz (silice) abîme les poumons.|Portez des lunettes : les cristaux sautent en se brisant.|Si vous soupçonnez de l'arsenic (odeur d'ail), du mercure (cinabre rouge) ou de l'amiante (fibres), ne percez pas à sec et lavez-vous les mains.|Ne goûtez pas les minéraux et ne les chauffez pas à l'intérieur.",
+g_disclaimer:"Une photo ne confirme pas un minéral. Pour la valeur commerciale ou les minéraux toxiques, faites confirmer par un laboratoire ou un géologue.",
+tool_nail:"Ongle",tool_coin:"Pièce en cuivre",tool_knife:"Couteau en acier",tool_glass:"Verre",tool_plate:"Porcelaine",
+ex_summary:"Cubes métalliques couleur laiton inclus dans une ardoise gris foncé : très probablement de la pyrite.",ex_why:"Éclat métallique, couleur laiton et cristaux cubiques striés.",ex_t1:"Test du trait : noir verdâtre = pyrite ; jaune doré = or.",ex_t2:"Test de dureté : le couteau ne la raye pas (pyrite) ou la raye (chalcopyrite).",ex_t3:"Test de l'aimant : il ne doit pas attirer ; sinon, magnétite ou pyrrhotite."},
+
+de:{tagline:"Gesteins- und Mineralbestimmung",lang:"Sprache",tab_identify:"Bestimmen",tab_tests:"Tests",tab_catalog:"Katalog",tab_learn:"Weg zum Bergmann",tab_collection:"Sammlung",
+id_title:"Bestimme das eingeschlossene Mineral",id_sub:"Lade Fotos des Fragments im Gestein hoch. Claude wertet Farbe, Glanz, Form und Wirtsgestein aus und sagt dir, welche Tests es bestätigen.",
+add_photos:"Fotos aufnehmen oder hochladen",photos_hint:"Ein Nahfoto und ein weiteres mit mehr Umgebung. Mach den Stein nass, damit die Farben hervortreten, und nutze Tageslicht.",remove:"Entfernen",
+host_label:"Wirtsgestein",host_ph:"z. B. Granit, Basalt, Schiefer… (falls bekannt)",loc_label:"Fundort",loc_ph:"Region oder Land des Fundes",notes_label:"Notizen",notes_ph:"Größe, was beim Bohren passierte, Geruch, Funken, Farbe des Pulvers…",
+include_tests:"Meine Feldtests einbeziehen",deep:"Tiefe Analyse (langsamer, genauer)",analyze:"Bestimmen",analyzing:"Probe wird analysiert…",stop:"Stopp",no_photo:"Füge mindestens ein Foto hinzu.",
+ai_off:"Die Fotobestimmung ist hier nicht verfügbar. Tests, Katalog und Lernweg funktionieren offline.",
+key_title:"Claude-API-Schlüssel",key_help:"Um in der installierten App per Foto zu bestimmen, füge deinen Anthropic-API-Schlüssel ein (console.anthropic.com). Er bleibt nur auf diesem Telefon, jede Analyse wird deinem Konto berechnet.",key_ph:"sk-ant-…",key_save:"Speichern",key_saved:"Schlüssel auf diesem Gerät gespeichert.",
+example:"Beispiel",example_note:"So sieht das Ergebnis deiner Fotos aus.",summary:"Zusammenfassung",candidates:"Wahrscheinliche Minerale",host_rock:"Wirtsgestein",observed:"Was zu sehen ist",obs_color:"Farbe",obs_luster:"Glanz",obs_habit:"Form",obs_texture:"Gefüge",distinguish:"So unterscheidest du es",next_tests:"Tests zur Bestätigung",safety:"Sicherheit",value:"Wert und Bedeutung",photo_tips:"Für ein besseres Foto",save:"In Sammlung speichern",saved:"Gespeichert ✓",follow_ph:"Frag etwas zu dieser Probe…",send:"Senden",thinking:"Denkt nach…",
+err_not_granted:"Die Erlaubnis für Claude wurde nicht erteilt. Nutze die Feldtests.",err_rate:"Zu viele Anfragen hintereinander. Versuch es gleich noch einmal.",err_image:"Das Bild konnte nicht gelesen werden. Versuch ein JPG- oder PNG-Foto.",err_refused:"Claude konnte diese Anfrage nicht analysieren. Ändere Foto oder Notizen.",err_json:"Die Antwort kam unvollständig an. Tippe erneut auf Bestimmen.",err_generic:"Die Verbindung ist fehlgeschlagen. Versuch es erneut.",err_key:"Der API-Schlüssel fehlt oder ist ungültig.",err_offline:"Keine Internetverbindung. Nutze die Feldtests.",
+t_title:"Feldtests",t_sub:"Mach jeden Test mit einfachen Werkzeugen und markiere, was du siehst. Die möglichen Minerale werden nach Übereinstimmung sortiert.",need:"Du brauchst:",how:"So geht's",reset:"Tests löschen",matches:"Passende Minerale",no_matches:"Markiere mindestens einen Test, um Treffer zu sehen.",match:"Übereinstimmung",yes:"Zieht an",no:"Zieht nicht an",acid_fizz:"Braust auf",acid_powder:"Nur als Pulver",acid_none:"Keine Reaktion",sg:"Dichte",
+tt_magnet:"Magnettest",tn_magnet:"ein Kühlschrankmagnet und ein Faden",th_magnet:"Häng den Magneten an einen Faden und nähere ihn der Probe. Bewegt er sich oder haftet er, ist das Mineral magnetisch: fast sicher Magnetit. Hämatit und Pyrit ziehen ihn nicht an.",
+tt_streak:"Strichtest",tn_streak:"unglasiertes weißes Porzellan (Rückseite einer Fliese)",th_streak:"Reib die Probe kräftig über das Porzellan und sieh dir die Farbe des Pulvers an. Sie ist verlässlicher als die Mineralfarbe: Pyrit hat einen grünlich schwarzen Strich, Gold einen gelben.",
+tt_hard:"Härtetest",tn_hard:"Fingernagel, Kupfermünze, Stahlmesser und Glas",th_hard:"Versuche, die Probe mit jedem Werkzeug zu ritzen, vom weichsten zum härtesten. Wisch die Spur ab: Geht sie weg, war es Abrieb, kein Kratzer.",
+tt_acid:"Essigtest",tn_acid:"weißer Essig oder verdünnte Salzsäure und eine Pipette",th_acid:"Gib einen Tropfen auf die Probe. Braust sie auf, ist es ein Karbonat (Calcit, Malachit). Dolomit reagiert erst, wenn er zu Pulver gekratzt ist.",
+tt_luster:"Glanztest",tn_luster:"Tageslicht und eine saubere, trockene Probe",th_luster:"Dreh die Probe im Licht. Glänzt sie wie Metall, Glas, Perlmutt oder ist sie matt wie Erde?",
+tt_color:"Farbtest",tn_color:"Tageslicht; Probe anfeuchten",th_color:"Prüf die Farbe an einer frischen Bruchfläche, nicht an der verwitterten Seite. Farbe täuscht: Quarz zum Beispiel gibt es in vielen Farben.",
+tt_habit:"Lupentest",tn_habit:"eine 10×-Lupe oder die Handykamera mit Zoom",th_habit:"Achte auf die Kristallform: Würfel, lange Prismen, abblätternde Plättchen, Fasern oder rundliche Massen.",
+tt_density:"Gewichtstest",tn_density:"deine Hand oder eine Küchenwaage und ein Glas Wasser",th_density:"Wiege die Probe in der Hand gegen einen gewöhnlichen Stein gleicher Größe. Zum Messen: Dichte = Gewicht in Luft ÷ (Gewicht in Luft − Gewicht unter Wasser).",
+tt_smell:"Geruchstest",tn_smell:"der Bohrer oder ein Hammer",th_smell:"Riech am Staub direkt nach dem Bohren oder Schlagen. Knoblauchgeruch deutet auf Arsen (Arsenopyrit): aufhören und lüften. Schwefelgeruch deutet auf Sulfide wie Pyrit oder Sphalerit.",
+h1:"Fingernagel ritzt (1–2,5)",h2:"Kupfermünze ritzt (2,5–3,5)",h3:"Messer ritzt (3,5–5,5)",h4:"Ritzt Glas; Feile ritzt (5,5–6,5)",h5:"Ritzt Glas und Stahl (6,5+)",
+d_light:"Leicht (< 3)",d_medium:"Normal (3–5)",d_heavy:"Sehr schwer (> 5)",sm_garlic:"Riecht nach Knoblauch",sm_sulfur:"Riecht nach Schwefel",sm_none:"Geruchlos",
+s_white:"Weiß",s_black:"Schwarz",s_greenblack:"Grünlich schwarz",s_redbrown:"Rotbraun",s_yellowbrown:"Gelbbraun",s_green:"Grün",s_blue:"Blau",s_gray:"Bleigrau",s_gold:"Goldgelb",s_copper:"Kupferrot",s_red:"Scharlachrot",
+lu_metallic:"Metallisch",lu_submetallic:"Halbmetallisch",lu_vitreous:"Glasglanz",lu_pearly:"Perlmuttglanz",lu_silky:"Seidenglanz",lu_resinous:"Harzglanz",lu_earthy:"Erdig matt",lu_greasy:"Fettglanz",lu_adamantine:"Diamantglanz",
+c_colorless:"Farblos",c_white:"Weiß",c_gray:"Grau",c_black:"Schwarz",c_brass:"Messing",c_gold:"Gold",c_silver:"Silber",c_copper:"Kupfer",c_red:"Rot",c_pink:"Rosa",c_orange:"Orange",c_yellow:"Gelb",c_green:"Grün",c_blue:"Blau",c_purple:"Violett",c_brown:"Braun",
+hb_cubic:"Würfel",hb_octahedral:"Oktaeder",hb_dodecahedral:"Dodekaeder",hb_prismatic:"Prismen",hb_tabular:"Tafeln",hb_platy:"Blättchen",hb_rhombohedral:"Rhomboeder",hb_fibrous:"Fasern",hb_botryoidal:"Traubig",hb_granular:"Körnig",hb_massive:"Derb",
+f_toxic:"Giftig: Staub nicht einatmen",f_ore:"Metallerz",f_gem:"Kann Edelstein sein",f_valuable:"Wertvoll",f_foolsgold:"„Katzengold“",
+o_ign:"Magmatische Gesteine",o_sed:"Sedimentgesteine",o_met:"Metamorphe Gesteine",o_vein:"Gänge",occurs:"Vorkommen",
+cat_title:"Mineralkatalog",cat_sub:"Jede Karte zeigt typische Kristallform, Farbspektrum, Härte, Glanz, Strich und typisches Vorkommen.",search_ph:"Mineral suchen…",illus_note:"Illustrationen der typischen Form, keine Fotos.",all:"Alle",
+tones:"Farbtöne",streak_l:"Strich",luster_l:"Glanz",habit_l:"Formen",hard_l:"Härte",magnetic:"Magnetisch",fizzes:"Braust mit Säure",fizz_powder:"Braust als Pulver",
+col_title:"Deine Sammlung",col_empty:"Noch keine Proben gespeichert. Bestimme eine und tippe auf „In Sammlung speichern“.",col_open:"Ergebnis ansehen",col_delete:"Löschen",col_sure:"Wirklich löschen?",
+lv_title:"Weg zum Bergmann",lv_sub:"Fünf Stufen vom Hobbysammler zum professionellen Bergmann. Hake jeden Schritt ab, sobald du ihn beherrschst.",progress:"Fortschritt",
+lv1_t:"Geländeblick",lv1_a:"Mach alle neun Tests an mindestens fünf verschiedenen Proben.",lv1_b:"Lerne die Mohs-Skala und deine Referenzwerkzeuge auswendig.",lv1_c:"Führe ein Feldbuch: Ort, Gestein, Foto und jedes Testergebnis.",
+lv2_t:"Gesteine lesen",lv2_a:"Unterscheide magmatische (verzahnte Kristalle: Granit, Basalt), Sediment- (Schichten und Körner: Sandstein, Kalkstein) und metamorphe Gesteine (Bänder oder Blättchen: Schiefer, Glimmerschiefer, Gneis).",lv2_b:"Verknüpfe Mineral und Gestein: Granat im Glimmerschiefer, Olivin im Basalt, Pyrit im Tonschiefer.",lv2_c:"Lerne Quarzgänge und Kontaktzonen zwischen Gesteinen zu erkennen.",
+lv3_t:"Erzanzeiger",lv3_a:"Quarzgänge mit rostigen Eisenoxiden (Eiserner Hut, „Gossan“) können Sulfide und Gold verbergen.",lv3_b:"Grüne oder blaue Flecken zeigen Kupfer an (Malachit, Azurit).",lv3_c:"Schwerer schwarzer Sand in Flüssen ist Magnetit und begleitet manchmal Gold: lerne Goldwaschen.",
+lv4_t:"Sicherheit und Werkzeug",lv4_a:"Stell dein Grundset zusammen und hab es immer dabei.",lv4_b:"Bohre nass und trag eine Maske: Quarzstaub verursacht Silikose.",lv4_c:"Betritt nie allein Stollen, Schächte oder verlassene Minen.",
+lv5_t:"Profi",lv5_a:"Studiere Geologie oder Bergbautechnik und lerne, geologische Karten zu lesen und GPS zu nutzen.",lv5_b:"Schick deine besten Proben in ein Labor (Feuerprobe für Gold, chemische Analyse).",lv5_c:"Bergbau braucht staatliche Genehmigungen oder Konzessionen: Frag bei der Bergbaubehörde deines Landes, bevor du abbaust oder verkaufst.",
+kit_title:"Grundset für Bergleute",kit:"Geologenhammer|10×-Lupe|Magnet|Strichtafel|Stahlmesser|Essig oder verdünnte HCl und Pipette|Schutzbrille und FFP2-Maske|Feldbuch, GPS und Probenbeutel|Goldwaschpfanne|Arbeitshandschuhe",
+quiz_title:"Übung: Welches Mineral ist das?",quiz_sub:"Lies die Hinweise und wähle. So trainierst du dein Auge an echten Eigenschaften.",quiz_next:"Nächstes Mineral",quiz_right:"Richtig!",quiz_wrong:"Nein. Es war",quiz_score:"Treffer",
+g_mohs:"Mohs-Skala",g_safety:"Sicherheit beim Bohren",g_safe:"Bohre nass oder trag eine FFP2/N95-Maske: Quarzstaub schädigt die Lunge.|Trag eine Schutzbrille: Kristalle springen beim Brechen.|Bei Verdacht auf Arsen (Knoblauchgeruch), Quecksilber (roter Zinnober) oder Asbest (Fasern) nicht trocken bohren und Hände waschen.|Minerale nicht ablecken und nicht in Innenräumen erhitzen.",
+g_disclaimer:"Ein Foto bestätigt kein Mineral. Für den Handelswert oder giftige Minerale lass es von einem Labor oder Geologen bestätigen.",
+tool_nail:"Fingernagel",tool_coin:"Kupfermünze",tool_knife:"Stahlmesser",tool_glass:"Glas",tool_plate:"Porzellan",
+ex_summary:"Messingfarbene metallische Würfel in dunkelgrauem Tonschiefer: sehr wahrscheinlich Pyrit.",ex_why:"Metallglanz, Messingfarbe und gestreifte Würfelkristalle.",ex_t1:"Strichtest: grünlich schwarz = Pyrit; goldgelb = Gold.",ex_t2:"Härtetest: Das Messer ritzt nicht (Pyrit) oder ritzt (Chalkopyrit).",ex_t3:"Magnettest: Er sollte nicht anziehen; sonst ist Magnetit oder Pyrrhotin dabei."},
+
+it:{tagline:"Identificatore di rocce e minerali",lang:"Lingua",tab_identify:"Identifica",tab_tests:"Prove",tab_catalog:"Catalogo",tab_learn:"Percorso del minatore",tab_collection:"Collezione",
+id_title:"Identifica il minerale incluso",id_sub:"Carica foto del frammento dentro la roccia. Claude analizza colore, lucentezza, forma e roccia ospite, e ti dice quali prove lo confermano.",
+add_photos:"Scatta o carica foto",photos_hint:"Una foto ravvicinata e una più ampia. Bagna la pietra per far risaltare i colori e usa la luce naturale.",remove:"Rimuovi",
+host_label:"Roccia ospite",host_ph:"Es.: granito, basalto, ardesia… (se lo sai)",loc_label:"Luogo",loc_ph:"Regione o paese del ritrovamento",notes_label:"Note",notes_ph:"Dimensioni, cosa è successo trapanando, odore, scintille, colore della polvere…",
+include_tests:"Includi le mie prove sul campo",deep:"Analisi approfondita (più lenta, più precisa)",analyze:"Identifica",analyzing:"Analisi del campione…",stop:"Ferma",no_photo:"Aggiungi almeno una foto.",
+ai_off:"L'identificazione da foto non è disponibile qui. Prove, catalogo e percorso funzionano offline.",
+key_title:"Chiave API di Claude",key_help:"Per identificare da foto nell'app installata, incolla la tua chiave API Anthropic (console.anthropic.com). Resta solo su questo telefono e ogni analisi è addebitata sul tuo account.",key_ph:"sk-ant-…",key_save:"Salva",key_saved:"Chiave salvata su questo dispositivo.",
+example:"Esempio",example_note:"Ecco come apparirà il risultato delle tue foto.",summary:"Riepilogo",candidates:"Minerali probabili",host_rock:"Roccia ospite",observed:"Cosa si osserva",obs_color:"Colore",obs_luster:"Lucentezza",obs_habit:"Forma",obs_texture:"Tessitura",distinguish:"Come distinguerlo",next_tests:"Prove per confermare",safety:"Sicurezza",value:"Valore e interesse",photo_tips:"Per una foto migliore",save:"Salva nella collezione",saved:"Salvato ✓",follow_ph:"Chiedi qualcosa su questo campione…",send:"Invia",thinking:"Sto pensando…",
+err_not_granted:"Non è stato dato il permesso di usare Claude. Usa le prove sul campo.",err_rate:"Troppe richieste di seguito. Riprova tra poco.",err_image:"Impossibile leggere l'immagine. Prova una foto JPG o PNG.",err_refused:"Claude non ha potuto analizzare questa richiesta. Cambia foto o note.",err_json:"La risposta è arrivata incompleta. Tocca di nuovo Identifica.",err_generic:"Connessione fallita. Riprova.",err_key:"La chiave API manca o non è valida.",err_offline:"Nessuna connessione internet. Usa le prove sul campo.",
+t_title:"Prove sul campo",t_sub:"Fai ogni prova con strumenti semplici e segna ciò che osservi. I minerali possibili sono ordinati per corrispondenza.",need:"Ti serve:",how:"Come farla",reset:"Azzera prove",matches:"Minerali corrispondenti",no_matches:"Segna almeno una prova per vedere le corrispondenze.",match:"corrispondenza",yes:"Lo attira",no:"Non lo attira",acid_fizz:"Effervesce",acid_powder:"Solo in polvere",acid_none:"Nessuna reazione",sg:"Densità",
+tt_magnet:"Prova della calamita",tn_magnet:"una calamita da frigo e un filo",th_magnet:"Appendi la calamita a un filo e avvicinala al campione. Se si muove o si attacca, il minerale è magnetico: quasi certamente magnetite. Ematite e pirite non la attirano.",
+tt_streak:"Prova della striscia",tn_streak:"porcellana bianca non smaltata (il retro di una piastrella)",th_streak:"Strofina con forza il campione sulla porcellana e guarda il colore della polvere. È più affidabile del colore del minerale: la pirite lascia striscia nero verdastra, l'oro gialla.",
+tt_hard:"Prova della durezza",tn_hard:"unghia, moneta di rame, coltello d'acciaio e un vetro",th_hard:"Prova a graffiare il campione con ogni strumento, dal più tenero al più duro. Pulisci il segno: se va via era polvere, non un graffio.",
+tt_acid:"Prova dell'aceto",tn_acid:"aceto bianco o acido cloridrico diluito e un contagocce",th_acid:"Metti una goccia sul campione. Se effervesce è un carbonato (calcite, malachite). La dolomite reagisce solo dopo averla grattata in polvere.",
+tt_luster:"Prova della lucentezza",tn_luster:"luce naturale e campione pulito e asciutto",th_luster:"Ruota il campione alla luce. Brilla come metallo, vetro, perla o è opaco come terra?",
+tt_color:"Prova del colore",tn_color:"luce naturale; bagna il campione",th_color:"Osserva il colore su una superficie fresca, non sulla faccia alterata. Il colore inganna: il quarzo, per esempio, ha molti colori.",
+tt_habit:"Prova della lente",tn_habit:"una lente 10× o la fotocamera del telefono con zoom",th_habit:"Osserva la forma dei cristalli: cubi, prismi lunghi, lamine che si separano, fibre o masse arrotondate.",
+tt_density:"Prova del peso",tn_density:"la tua mano, o una bilancia da cucina e un bicchiere d'acqua",th_density:"Soppesa il campione rispetto a una pietra comune della stessa dimensione. Per misurare: densità = peso in aria ÷ (peso in aria − peso in acqua).",
+tt_smell:"Prova dell'odore",tn_smell:"la punta del trapano o un martello",th_smell:"Annusa la polvere subito dopo aver trapanato o colpito. Odore d'aglio indica arsenico (arsenopirite): fermati e arieggia. Odore di zolfo indica solfuri come pirite o sfalerite.",
+h1:"L'unghia lo graffia (1–2,5)",h2:"La moneta di rame lo graffia (2,5–3,5)",h3:"Il coltello lo graffia (3,5–5,5)",h4:"Graffia il vetro; la lima lo graffia (5,5–6,5)",h5:"Graffia vetro e acciaio (6,5+)",
+d_light:"Leggero (< 3)",d_medium:"Normale (3–5)",d_heavy:"Molto pesante (> 5)",sm_garlic:"Odore d'aglio",sm_sulfur:"Odore di zolfo",sm_none:"Nessun odore",
+s_white:"Bianca",s_black:"Nera",s_greenblack:"Nero verdastra",s_redbrown:"Bruno rossastra",s_yellowbrown:"Bruno giallastra",s_green:"Verde",s_blue:"Blu",s_gray:"Grigio piombo",s_gold:"Giallo oro",s_copper:"Rosso rame",s_red:"Scarlatta",
+lu_metallic:"Metallica",lu_submetallic:"Submetallica",lu_vitreous:"Vitrea",lu_pearly:"Madreperlacea",lu_silky:"Sericea",lu_resinous:"Resinosa",lu_earthy:"Terrosa",lu_greasy:"Grassa",lu_adamantine:"Adamantina",
+c_colorless:"Incolore",c_white:"Bianco",c_gray:"Grigio",c_black:"Nero",c_brass:"Ottone",c_gold:"Oro",c_silver:"Argento",c_copper:"Rame",c_red:"Rosso",c_pink:"Rosa",c_orange:"Arancione",c_yellow:"Giallo",c_green:"Verde",c_blue:"Blu",c_purple:"Viola",c_brown:"Marrone",
+hb_cubic:"Cubi",hb_octahedral:"Ottaedri",hb_dodecahedral:"Dodecaedri",hb_prismatic:"Prismi",hb_tabular:"Tabulare",hb_platy:"Lamine",hb_rhombohedral:"Romboedri",hb_fibrous:"Fibre",hb_botryoidal:"Grappoli arrotondati",hb_granular:"Granuli",hb_massive:"Massivo",
+f_toxic:"Tossico: non respirare la polvere",f_ore:"Minerale metallifero",f_gem:"Può essere gemma",f_valuable:"Prezioso",f_foolsgold:"«Oro degli stolti»",
+o_ign:"Rocce ignee",o_sed:"Rocce sedimentarie",o_met:"Rocce metamorfiche",o_vein:"Vene",occurs:"Dove si trova",
+cat_title:"Catalogo dei minerali",cat_sub:"Ogni scheda mostra la forma tipica del cristallo, le tonalità, durezza, lucentezza, striscia e dove si trova di solito.",search_ph:"Cerca minerale…",illus_note:"Illustrazioni della forma tipica, non fotografie.",all:"Tutti",
+tones:"Tonalità",streak_l:"Striscia",luster_l:"Lucentezza",habit_l:"Forme",hard_l:"Durezza",magnetic:"Magnetico",fizzes:"Effervesce con acido",fizz_powder:"Effervesce in polvere",
+col_title:"La tua collezione",col_empty:"Nessun campione salvato. Identificane uno e tocca «Salva nella collezione».",col_open:"Vedi risultato",col_delete:"Elimina",col_sure:"Eliminare davvero?",
+lv_title:"Percorso del minatore",lv_sub:"Cinque livelli per passare da appassionato a minatore professionista. Spunta ogni passo quando lo padroneggi.",progress:"Progresso",
+lv1_t:"Occhio da campo",lv1_a:"Fai tutte e nove le prove su almeno cinque campioni diversi.",lv1_b:"Memorizza la scala di Mohs e i tuoi strumenti di riferimento.",lv1_c:"Tieni un taccuino da campo: luogo, roccia, foto e risultato di ogni prova.",
+lv2_t:"Leggere le rocce",lv2_a:"Distingui ignee (cristalli incastrati: granito, basalto), sedimentarie (strati e granuli: arenaria, calcare) e metamorfiche (bande o lamine: ardesia, scisto, gneiss).",lv2_b:"Collega minerale e roccia: granati negli scisti, olivina nel basalto, pirite nelle ardesie.",lv2_c:"Impara a riconoscere vene di quarzo e zone di contatto tra rocce.",
+lv3_t:"Indicatori di giacimento",lv3_a:"Vene di quarzo con ossidi di ferro rugginosi (cappellaccio o «gossan») possono nascondere solfuri e oro.",lv3_b:"Macchie verdi o blu indicano rame (malachite, azzurrite).",lv3_c:"Sabbie nere pesanti nei fiumi sono magnetite e a volte accompagnano l'oro: impara a usare la batea.",
+lv4_t:"Sicurezza e attrezzi",lv4_a:"Prepara il tuo kit base e portalo sempre.",lv4_b:"Trapana a umido e con mascherina: la polvere di silice causa silicosi.",lv4_c:"Non entrare mai da solo in gallerie, pozzi o miniere abbandonate.",
+lv5_t:"Professionista",lv5_a:"Studia geologia o tecnica mineraria, e impara a leggere carte geologiche e usare il GPS.",lv5_b:"Invia i campioni migliori a un laboratorio (saggio a fuoco per l'oro, analisi chimica).",lv5_c:"L'attività mineraria richiede permessi o concessioni dello Stato: informati presso l'autorità mineraria del tuo paese prima di estrarre o vendere.",
+kit_title:"Kit base del minatore",kit:"Martello da geologo|Lente 10×|Calamita|Piastrella di porcellana|Coltello d'acciaio|Aceto o HCl diluito e contagocce|Occhiali e mascherina FFP2|Taccuino, GPS e sacchetti|Batea|Guanti da lavoro",
+quiz_title:"Esercizio: che minerale è?",quiz_sub:"Leggi gli indizi e scegli. Così alleni l'occhio su proprietà reali.",quiz_next:"Altro minerale",quiz_right:"Esatto!",quiz_wrong:"No. Era",quiz_score:"Risposte giuste",
+g_mohs:"Scala di Mohs",g_safety:"Sicurezza quando trapani",g_safe:"Trapana a umido o usa una mascherina FFP2/N95: la polvere di quarzo (silice) danneggia i polmoni.|Usa occhiali protettivi: i cristalli schizzano quando si rompono.|Se sospetti arsenico (odore d'aglio), mercurio (cinabro rosso) o amianto (fibre), non trapanare a secco e lavati le mani.|Non assaggiare i minerali e non scaldarli al chiuso.",
+g_disclaimer:"Una foto non conferma un minerale. Per valore commerciale o minerali tossici, fai confermare da un laboratorio o un geologo.",
+tool_nail:"Unghia",tool_coin:"Moneta di rame",tool_knife:"Coltello d'acciaio",tool_glass:"Vetro",tool_plate:"Porcellana",
+ex_summary:"Cubi metallici color ottone inclusi in un'ardesia grigio scuro: molto probabilmente pirite.",ex_why:"Lucentezza metallica, colore ottone e cristalli cubici striati.",ex_t1:"Prova della striscia: nero verdastra = pirite; giallo oro = oro.",ex_t2:"Prova della durezza: il coltello non la graffia (pirite) o la graffia (calcopirite).",ex_t3:"Prova della calamita: non deve attirare; se attira, c'è magnetite o pirrotite."}
+};
+
+/* ---------------- Minerals ---------------- */
+// [id, names es|en|pt|fr|de|it, formula, hmin, hmax, streak[], luster[], colors[], magnet 0/1, acid 0 none/1 fizz/2 powder, habit[], sg, flags[], occ[], smell]
+const RAW=[
+["quartz","Cuarzo|Quartz|Quartzo|Quartz|Quarz|Quarzo","SiO₂",7,7,["white"],["vitreous","greasy"],["colorless","white","gray","pink","purple","brown","yellow","black"],0,0,["prismatic","massive","granular"],2.65,[],["ign","sed","met","vein"],""],
+["calcite","Calcita|Calcite|Calcita|Calcite|Calcit|Calcite","CaCO₃",3,3,["white"],["vitreous","pearly"],["white","colorless","yellow","orange","pink","gray"],0,1,["rhombohedral","massive","granular"],2.71,[],["sed","met","vein"],""],
+["orthoclase","Ortoclasa (feldespato potásico)|Orthoclase (K-feldspar)|Ortoclásio|Orthose|Orthoklas|Ortoclasio","KAlSi₃O₈",6,6,["white"],["vitreous","pearly"],["pink","white","orange","gray"],0,0,["prismatic","tabular","massive"],2.56,[],["ign"],""],
+["plagioclase","Plagioclasa|Plagioclase|Plagioclásio|Plagioclase|Plagioklas|Plagioclasio","(Na,Ca)(Si,Al)₄O₈",6,6.5,["white"],["vitreous"],["white","gray","colorless"],0,0,["tabular","massive","granular"],2.69,[],["ign","met"],""],
+["muscovite","Moscovita|Muscovite|Muscovita|Muscovite|Muskovit|Muscovite","KAl₂(AlSi₃O₁₀)(OH)₂",2,2.5,["white"],["pearly","vitreous"],["silver","colorless","brown"],0,0,["platy"],2.83,[],["ign","met"],""],
+["biotite","Biotita|Biotite|Biotita|Biotite|Biotit|Biotite","K(Mg,Fe)₃AlSi₃O₁₀(OH)₂",2.5,3,["white"],["pearly","submetallic"],["black","brown"],0,0,["platy"],3.0,[],["ign","met"],""],
+["pyrite","Pirita|Pyrite|Pirita|Pyrite|Pyrit|Pirite","FeS₂",6,6.5,["greenblack"],["metallic"],["brass"],0,0,["cubic","granular","massive"],5.0,["foolsgold"],["vein","sed","met"],"sulfur"],
+["chalcopyrite","Calcopirita|Chalcopyrite|Calcopirita|Chalcopyrite|Chalkopyrit|Calcopirite","CuFeS₂",3.5,4,["greenblack"],["metallic"],["brass","gold"],0,0,["massive","granular"],4.2,["ore"],["vein"],"sulfur"],
+["galena","Galena|Galena|Galena|Galène|Galenit|Galena","PbS",2.5,2.75,["gray"],["metallic"],["silver","gray"],0,0,["cubic","granular"],7.5,["ore","toxic"],["vein"],"sulfur"],
+["magnetite","Magnetita|Magnetite|Magnetita|Magnétite|Magnetit|Magnetite","Fe₃O₄",5.5,6.5,["black"],["metallic","submetallic"],["black"],1,0,["octahedral","granular","massive"],5.2,["ore"],["ign","met"],""],
+["hematite","Hematita|Hematite|Hematita|Hématite|Hämatit|Ematite","Fe₂O₃",5,6.5,["redbrown"],["metallic","submetallic","earthy"],["black","silver","red"],0,0,["massive","tabular","botryoidal"],5.3,["ore"],["sed","vein","met"],""],
+["goethite","Goethita / limonita|Goethite / limonite|Goethita / limonita|Goethite / limonite|Goethit / Limonit|Goethite / limonite","FeO(OH)",4,5.5,["yellowbrown"],["earthy","submetallic","silky"],["brown","yellow","orange","black"],0,0,["massive","botryoidal"],4.0,[],["sed","vein"],""],
+["malachite","Malaquita|Malachite|Malaquita|Malachite|Malachit|Malachite","Cu₂CO₃(OH)₂",3.5,4,["green"],["silky","vitreous","earthy"],["green"],0,1,["botryoidal","massive","fibrous"],4.0,["ore"],["vein"],""],
+["azurite","Azurita|Azurite|Azurita|Azurite|Azurit|Azzurrite","Cu₃(CO₃)₂(OH)₂",3.5,4,["blue"],["vitreous","earthy"],["blue"],0,1,["prismatic","tabular","massive"],3.8,["ore"],["vein"],""],
+["garnet","Granate|Garnet|Granada|Grenat|Granat|Granato","X₃Y₂(SiO₄)₃",6.5,7.5,["white"],["vitreous","resinous"],["red","brown","orange","black","green"],0,0,["dodecahedral","granular"],3.9,["gem"],["met"],""],
+["olivine","Olivino|Olivine|Olivina|Olivine|Olivin|Olivina","(Mg,Fe)₂SiO₄",6.5,7,["white"],["vitreous"],["green","yellow"],0,0,["granular"],3.3,["gem"],["ign"],""],
+["tourmaline","Turmalina (chorlo)|Tourmaline (schorl)|Turmalina (schorl)|Tourmaline (schorl)|Turmalin (Schörl)|Tormalina (sciorlo)","(Na,Ca)(Fe,Mg,Al)₃Al₆(BO₃)₃Si₆O₁₈(OH)₄",7,7.5,["white"],["vitreous"],["black","green","pink","brown"],0,0,["prismatic"],3.1,["gem"],["ign","met"],""],
+["hornblende","Hornblenda|Hornblende|Hornblenda|Hornblende|Hornblende|Orneblenda","Ca₂(Mg,Fe)₅(Si,Al)₈O₂₂(OH)₂",5,6,["white"],["vitreous"],["black","green"],0,0,["prismatic"],3.2,[],["ign","met"],""],
+["augite","Augita|Augite|Augita|Augite|Augit|Augite","(Ca,Na)(Mg,Fe,Al)(Si,Al)₂O₆",5.5,6,["white"],["vitreous"],["black","green"],0,0,["prismatic","granular"],3.4,[],["ign"],""],
+["fluorite","Fluorita|Fluorite|Fluorita|Fluorite|Fluorit|Fluorite","CaF₂",4,4,["white"],["vitreous"],["purple","green","yellow","colorless","blue"],0,0,["cubic","octahedral","massive"],3.18,[],["vein"],""],
+["gypsum","Yeso|Gypsum|Gipsita|Gypse|Gips|Gesso","CaSO₄·2H₂O",2,2,["white"],["vitreous","pearly","silky"],["white","colorless","gray"],0,0,["tabular","fibrous","massive"],2.3,[],["sed"],""],
+["barite","Barita|Baryte|Barita|Baryte|Baryt|Barite","BaSO₄",3,3.5,["white"],["vitreous","pearly"],["white","colorless","gray"],0,0,["tabular","massive"],4.5,[],["vein","sed"],""],
+["dolomite","Dolomita|Dolomite|Dolomita|Dolomite|Dolomit|Dolomite","CaMg(CO₃)₂",3.5,4,["white"],["vitreous","pearly"],["white","pink","gray"],0,2,["rhombohedral","massive","granular"],2.85,[],["sed"],""],
+["talc","Talco|Talc|Talco|Talc|Talk|Talco","Mg₃Si₄O₁₀(OH)₂",1,1,["white"],["pearly","greasy"],["white","green","gray"],0,0,["platy","massive"],2.75,[],["met"],""],
+["epidote","Epidota|Epidote|Epídoto|Épidote|Epidot|Epidoto","Ca₂(Al,Fe)₃(SiO₄)₃(OH)",6,7,["white"],["vitreous"],["green"],0,0,["prismatic","granular","massive"],3.4,[],["met"],""],
+["chlorite","Clorita|Chlorite|Clorita|Chlorite|Chlorit|Clorite","(Mg,Fe)₅Al(AlSi₃O₁₀)(OH)₈",2,2.5,["green"],["vitreous","pearly","earthy"],["green"],0,0,["platy","massive"],2.8,[],["met"],""],
+["sphalerite","Esfalerita|Sphalerite|Esfalerita|Sphalérite|Sphalerit|Sfalerite","ZnS",3.5,4,["yellowbrown"],["resinous","adamantine","submetallic"],["brown","black","yellow","red"],0,0,["granular","massive"],4.0,["ore"],["vein"],"sulfur"],
+["gold","Oro nativo|Native gold|Ouro nativo|Or natif|Gediegen Gold|Oro nativo","Au",2.5,3,["gold"],["metallic"],["gold"],0,0,["granular","massive"],19.3,["valuable"],["vein","sed"],""],
+["copper","Cobre nativo|Native copper|Cobre nativo|Cuivre natif|Gediegen Kupfer|Rame nativo","Cu",2.5,3,["copper"],["metallic"],["copper","brown"],0,0,["massive"],8.9,["valuable"],["vein","ign"],""],
+["arsenopyrite","Arsenopirita|Arsenopyrite|Arsenopirita|Arsénopyrite|Arsenopyrit|Arsenopirite","FeAsS",5.5,6,["black"],["metallic"],["silver","gray"],0,0,["prismatic","massive"],6.1,["toxic","ore"],["vein"],"garlic"],
+["cinnabar","Cinabrio|Cinnabar|Cinábrio|Cinabre|Zinnober|Cinabro","HgS",2,2.5,["red"],["adamantine","earthy"],["red"],0,0,["granular","massive"],8.1,["toxic","ore"],["vein"],""],
+["chrysotile","Crisotilo (asbesto)|Chrysotile (asbestos)|Crisotila (amianto)|Chrysotile (amiante)|Chrysotil (Asbest)|Crisotilo (amianto)","Mg₃Si₂O₅(OH)₄",2.5,3,["white"],["silky"],["green","white"],0,0,["fibrous"],2.5,["toxic"],["met"],""],
+["serpentine","Serpentina|Serpentine|Serpentina|Serpentine|Serpentin|Serpentino","(Mg,Fe)₃Si₂O₅(OH)₄",2.5,4,["white"],["greasy","silky"],["green"],0,0,["massive"],2.6,[],["met"],""],
+["apatite","Apatito|Apatite|Apatita|Apatite|Apatit|Apatite","Ca₅(PO₄)₃(F,Cl,OH)",5,5,["white"],["vitreous"],["green","blue","yellow","brown"],0,0,["prismatic"],3.2,[],["ign"],""],
+["topaz","Topacio|Topaz|Topázio|Topaze|Topas|Topazio","Al₂SiO₄(F,OH)₂",8,8,["white"],["vitreous"],["colorless","yellow","blue"],0,0,["prismatic"],3.5,["gem"],["ign"],""],
+["corundum","Corindón|Corundum|Coríndon|Corindon|Korund|Corindone","Al₂O₃",9,9,["white"],["adamantine","vitreous"],["gray","red","blue"],0,0,["prismatic","tabular"],4.0,["gem"],["met"],""],
+["diamond","Diamante|Diamond|Diamante|Diamant|Diamant|Diamante","C",10,10,["white"],["adamantine"],["colorless","yellow"],0,0,["octahedral"],3.5,["gem","valuable"],["ign","sed"],""]
+];
+const LI={es:0,en:1,pt:2,fr:3,de:4,it:5};
+const MIN=RAW.map(r=>({id:r[0],names:r[1].split("|"),fx:r[2],h:[r[3],r[4]],st:r[5],lu:r[6],co:r[7],mag:r[8],acid:r[9],hb:r[10],sg:r[11],fl:r[12],occ:r[13],smell:r[14]}));
+const byId=Object.fromEntries(MIN.map(m=>[m.id,m]));
+const COL={colorless:"#DCE6EA",white:"#F1F1EC",gray:"#8E959A",black:"#2B2E31",brass:"#C8AE4A",gold:"#E2B238",silver:"#C3C8CD",copper:"#B8653A",red:"#B3322B",pink:"#E4A3AA",orange:"#D9822B",yellow:"#E2CB48",green:"#3E8E5A",blue:"#2F63B0",purple:"#7A4FA3",brown:"#7B5538"};
+const STC={white:"#F4F4F0",black:"#222",greenblack:"#2E3A2C",redbrown:"#8A3A2A",yellowbrown:"#A57A3A",green:"#5FA06A",blue:"#5A86C8",gray:"#6F757A",gold:"#E0B53A",copper:"#B5603A",red:"#D0342C"};
+const HR={h1:[1,2.5],h2:[2.5,3.5],h3:[3.5,5.5],h4:[5.5,6.5],h5:[6.5,10]};
+const MOHS=[["talc",1],["gypsum",2],["calcite",3],["fluorite",4],["apatite",5],["orthoclase",6],["quartz",7],["topaz",8],["corundum",9],["diamond",10]];
+
+/* ---------------- state & storage ---------------- */
+const store={get(k,d){try{const v=localStorage.getItem("lito."+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("lito."+k,JSON.stringify(v));return true}catch(e){return false}}};
+let lang=store.get("lang",null); if(!LANGS[lang]){const n=(navigator.language||"es").slice(0,2).toLowerCase();lang=LANGS[n]?n:"es"}
+const t=k=>(I18N[lang]&&I18N[lang][k]!=null)?I18N[lang][k]:(I18N.en[k]!=null?I18N.en[k]:k);
+const nm=m=>m.names[LI[lang]]||m.names[1];
+const T=Object.assign({hard:null,streak:null,magnet:null,acid:null,luster:null,color:null,habit:null,density:null,smell:null},store.get("tests",{}));
+let photos=[]; let result=null, resultIsExample=true, turns=[], ctl=null;
+let path=store.get("path",{}); let quiz={m:null,opts:[],picked:null,score:0,total:0};
+let catFilter="all";
+
+/* ---------------- helpers ---------------- */
+function h(tag,attrs,...kids){const e=document.createElement(tag);if(attrs)for(const[k,v]of Object.entries(attrs)){if(v==null||v===false)continue;if(k==="class")e.className=v;else if(k==="text")e.textContent=v;else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v===true?"":v)}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c instanceof Node?c:document.createTextNode(String(c)))}return e}
+function num(x){return String(x).replace(".",lang==="en"?".":",")}
+function mohsRuler(a,b){const L=Math.max(0,Math.min(1,(a-1)/9)),R=Math.max(0,Math.min(1,(b-1)/9));const w=Math.max(R-L,.03);const d=h("div",{class:"mohs","aria-label":"Mohs "+a+"–"+b});d.append(h("div",{class:"track"}),h("div",{class:"rng",style:`left:${(L*100).toFixed(1)}%;width:${(w*100).toFixed(1)}%`}));const tk=h("div",{class:"ticks"});for(let i=1;i<=10;i++)tk.append(h("span",{text:i}));d.append(tk);return d}
+function hardTxt(m){return m.h[0]===m.h[1]?num(m.h[0]):num(m.h[0])+"–"+num(m.h[1])}
+
+/* crystal illustration (SVG string, only built from internal data) */
+let svgUid=0;
+function shade(hex,a){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=a<0?0:255,p=Math.abs(a);r=Math.round((f-r)*p+r);g=Math.round((f-g)*p+g);b=Math.round((f-b)*p+b);return"#"+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1)}
+function rnd(seed){let s=0;for(const c of seed)s=(s*31+c.charCodeAt(0))>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+function crystal(m){
+  const u="g"+(svgUid++);const base=COL[m.co[0]]||"#999";const met=m.lu.includes("metallic");const clear=m.co[0]==="colorless";
+  const op=clear?' fill-opacity=".72"':'';const st=` stroke="${shade(base,-.45)}" stroke-width=".8" stroke-linejoin="round"`;
+  const F=(pts,a)=>`<polygon points="${pts}" fill="${met?`url(#${u}${a>0?"l":a<0?"d":"m"})`:shade(base,a)}"${op}${st}/>`;
+  const defs=met?`<defs><linearGradient id="${u}l" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${shade(base,.55)}"/><stop offset=".5" stop-color="${shade(base,.1)}"/><stop offset="1" stop-color="${shade(base,.35)}"/></linearGradient><linearGradient id="${u}m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${shade(base,.2)}"/><stop offset=".6" stop-color="${shade(base,-.1)}"/><stop offset="1" stop-color="${shade(base,.15)}"/></linearGradient><linearGradient id="${u}d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${shade(base,-.15)}"/><stop offset="1" stop-color="${shade(base,-.4)}"/></linearGradient></defs>`:"";
+  const rock=`<path d="M8 74 Q6 52 22 46 Q30 30 52 34 Q74 30 86 46 Q96 58 90 78 Q70 94 44 92 Q16 92 8 74Z" fill="#8a8f92" opacity=".22"/>`;
+  let s="";const hb=m.hb[0];const R=rnd(m.id);
+  if(hb==="cubic")s=F("50,16 82,32 50,48 18,32",.3)+F("18,32 50,48 50,84 18,68",0)+F("50,48 82,32 82,68 50,84",-.25)+(m.id==="pyrite"?`<g stroke="${shade(base,-.3)}" stroke-width=".5" opacity=".6"><line x1="28" y1="34" x2="56" y2="21"/><line x1="36" y1="38" x2="64" y2="25"/><line x1="44" y1="42" x2="72" y2="29"/></g>`:"");
+  else if(hb==="octahedral")s=F("50,10 18,50 50,60",.3)+F("50,10 50,60 82,50",0)+F("18,50 50,60 50,90",-.15)+F("50,60 82,50 50,90",-.35);
+  else if(hb==="dodecahedral")s=F("50,12 82,30 56,46 26,30",.3)+F("26,30 56,46 50,86 18,68 18,32",-.05)+F("56,46 82,30 82,68 50,86",-.3);
+  else if(hb==="prismatic")s=F("31,30 43,24 43,86 31,80",-.1)+F("43,24 57,24 57,86 43,86",.12)+F("57,24 69,30 69,80 57,86",-.3)+F("31,30 43,24 50,8",.2)+F("43,24 57,24 50,8",.38)+F("57,24 69,30 50,8",0);
+  else if(hb==="tabular")s=F("14,48 54,32 88,44 48,60",.3)+F("14,48 48,60 48,72 14,60",0)+F("48,60 88,44 88,56 48,72",-.28);
+  else if(hb==="platy"){for(let i=0;i<5;i++){const y=64-i*7,x=i*2;s+=F(`${16+x},${y} ${58+x},${y-14} ${86+x},${y-6} ${44+x},${y+8}`,.3-i*.02)+F(`${16+x},${y} ${44+x},${y+8} ${44+x},${y+11} ${16+x},${y+3}`,-.25)}}
+  else if(hb==="rhombohedral")s=F("26,28 64,18 84,36 46,46",.3)+F("26,28 46,46 40,84 20,66",0)+F("46,46 84,36 78,74 40,84",-.28);
+  else if(hb==="fibrous"){s=`<g stroke-linecap="round">`;for(let i=0;i<22;i++){const x=20+i*2.8,c=shade(base,(R()-.5)*.5);s+=`<line x1="${x}" y1="${82-R()*6}" x2="${x+10+R()*8}" y2="${20+R()*10}" stroke="${c}" stroke-width="${1.6+R()*1.4}"/>`}s+="</g>"}
+  else if(hb==="botryoidal"){const cs=[[34,62,17],[58,58,19],[48,38,15],[72,74,13],[26,42,11],[52,78,12]];s=`<defs><radialGradient id="${u}r" cx=".35" cy=".3" r=".7"><stop offset="0" stop-color="${shade(base,.5)}"/><stop offset=".55" stop-color="${base}"/><stop offset="1" stop-color="${shade(base,-.4)}"/></radialGradient></defs>`+cs.map(c=>`<circle cx="${c[0]}" cy="${c[1]}" r="${c[2]}" fill="url(#${u}r)"${st}/>`).join("")}
+  else if(hb==="granular"){for(let i=0;i<26;i++){const x=22+R()*56,y=28+R()*50,r=4+R()*6;const a=(R()-.5)*.6;s+=`<polygon points="${x},${y-r} ${x+r},${y-r*.2} ${x+r*.5},${y+r} ${x-r*.6},${y+r*.8} ${x-r},${y-r*.1}" fill="${shade(base,a)}"${op}${st}/>`}}
+  else s=F("20,44 40,24 70,22 86,44 78,74 48,86 22,72",0)+F("40,24 70,22 60,44 36,46",.3)+F("60,44 86,44 78,74",-.25)+F("36,46 60,44 78,74 48,86",-.08);
+  const shine=met||clear?`<path d="M40 22 L46 20 L36 40 L32 42Z" fill="#fff" opacity=".35"/>`:"";
+  return`<svg viewBox="0 0 100 100" role="img" aria-label="${nm(m)}">${defs}${rock}${s}${shine}</svg>`;
+}
+function svgEl(m){const tpl=document.createElement("template");tpl.innerHTML=crystal(m);return tpl.content.firstElementChild}
+
+/* ---------------- i18n apply ---------------- */
+function applyI18n(){
+  document.documentElement.lang=lang;
+  document.querySelectorAll("[data-i18n]").forEach(e=>e.textContent=t(e.dataset.i18n));
+  document.querySelectorAll("[data-i18n-ph]").forEach(e=>e.placeholder=t(e.dataset.i18nPh));
+  renderAll();
+}
+function renderAll(){renderThumbs();renderResult();renderTests();renderMatches();renderCatalog();renderLearn();renderCollection();updateAIState()}
+
+/* ---------------- tabs ---------------- */
+const VIEWS=["identify","tests","catalog","learn","collection"];
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"identify";VIEWS.forEach(x=>document.getElementById("v-"+x).hidden=x!==v);document.querySelectorAll("#tabs a").forEach(a=>{if(a.dataset.v===v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")})}
+window.addEventListener("hashchange",()=>{route();window.scrollTo(0,0)});
+
+/* ---------------- AI layer ---------------- */
+const AI={mode:"pending",sample:null,images:true,maxImages:4};
+async function initAI(){
+  if(window.claude&&typeof window.claude.use==="function"){
+    try{const s=await window.claude.use("sample");if(s){AI.mode="claude";AI.sample=s;try{const lim=await s.limits();AI.images=!!lim.images;AI.maxImages=lim.images?lim.images.maxCount:0}catch(e){AI.images=false}}else AI.mode="none"}catch(e){AI.mode="none"}
+  }else{AI.mode="key"}
+  updateAIState();
+}
+function updateAIState(){
+  const kb=document.getElementById("keyBox");kb.hidden=AI.mode!=="key";
+  if(AI.mode==="key"){const k=store.get("apikey","");document.getElementById("apiKey").value=k||"";}
+  const btn=document.getElementById("analyzeBtn");btn.disabled=AI.mode==="none"||AI.mode==="pending"||(AI.mode==="claude"&&!AI.images);
+  const msg=document.getElementById("idMsg");
+  if(AI.mode==="none"||(AI.mode==="claude"&&!AI.images)){msg.hidden=false;msg.className="note";msg.textContent=t("ai_off")}
+  else if(msg.dataset.kind!=="err"){msg.hidden=true}
+  document.getElementById("testCount").textContent=countTests()?"("+countTests()+")":"";
+}
+function imgToB64(file,max){return new Promise((res,rej)=>{const url=URL.createObjectURL(file);const im=new Image();im.onload=()=>{const s=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL("image/jpeg",.85).split(",")[1])};im.onerror=()=>{URL.revokeObjectURL(url);rej({code:"image_rejected"})};im.src=url})}
+async function ask(turnsIn,{images=null,deep=false,signal=null,onText=null}={}){
+  if(AI.mode==="claude"){
+    const r=await AI.sample(turnsIn,{images:images&&images.length?images:undefined,modelTier:deep?"complex":"default",signal,onText:onText?(u=>onText(u.text)):undefined,cache:false});
+    return r.text;
+  }
+  if(AI.mode==="key"){
+    const key=store.get("apikey","");if(!key)throw{code:"no_key"};
+    if(!navigator.onLine)throw{code:"offline"};
+    const msgs=[];
+    for(let i=0;i<turnsIn.length;i++){const tu=turnsIn[i];const last=msgs[msgs.length-1];
+      if(last&&last.role===tu.role){last.content.push({type:"text",text:tu.content});continue}
+      msgs.push({role:tu.role,content:[{type:"text",text:tu.content}]})}
+    if(images&&images.length){const lastUser=msgs[msgs.length-1];const parts=[];for(const f of images){parts.push({type:"image",source:{type:"base64",media_type:"image/jpeg",data:await imgToB64(f,1568)}})}lastUser.content=parts.concat(lastUser.content)}
+    let resp;
+    try{resp=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",signal,headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:deep?"claude-opus-5-5":"claude-sonnet-5-5",max_tokens:4000,messages:msgs})})}
+    catch(e){if(e&&e.name==="AbortError")throw{code:"cancelled"};throw{code:"offline"}}
+    if(resp.status===401||resp.status===403)throw{code:"no_key"};
+    if(resp.status===429||resp.status===529)throw{code:"rate_limited"};
+    if(!resp.ok)throw{code:"upstream_error"};
+    const data=await resp.json();const text=(data.content||[]).filter(c=>c.type==="text").map(c=>c.text).join("");
+    if(onText)onText(text);return text;
+  }
+  throw{code:"not_granted"};
+}
+function errText(e){const c=e&&e.code;return({not_granted:t("err_not_granted"),sampling_disabled:t("err_not_granted"),rate_limited:t("err_rate"),image_rejected:t("err_image"),images_unavailable:t("ai_off"),refused:t("err_refused"),invalid_json:t("err_json"),empty_completion:t("err_json"),no_key:t("err_key"),offline:t("err_offline")})[c]||t("err_generic")}
+function parseJSON(txt){try{return JSON.parse(txt)}catch(e){}const m=txt.match(/```(?:json)?\s*([\s\S]*?)```/);if(m){try{return JSON.parse(m[1])}catch(e){}}const a=txt.indexOf("{"),b=txt.lastIndexOf("}");if(a>=0&&b>a){try{return JSON.parse(txt.slice(a,b+1))}catch(e){}}throw{code:"invalid_json"}}
+
+/* ---------------- tests ---------------- */
+const TESTS=[
+ {id:"magnet",opts:[["yes","yes"],["no","no"]]},
+ {id:"streak",opts:Object.keys(STC).map(k=>[k,"s_"+k,STC[k]])},
+ {id:"hard",opts:["h1","h2","h3","h4","h5"].map(k=>[k,k])},
+ {id:"acid",opts:[["fizz","acid_fizz"],["powder","acid_powder"],["none","acid_none"]]},
+ {id:"density",opts:[["light","d_light"],["medium","d_medium"],["heavy","d_heavy"]]},
+ {id:"smell",opts:[["garlic","sm_garlic"],["sulfur","sm_sulfur"],["none","sm_none"]]},
+ {id:"luster",opts:["metallic","submetallic","vitreous","pearly","silky","resinous","earthy","greasy","adamantine"].map(k=>[k,"lu_"+k])},
+ {id:"color",opts:Object.keys(COL).map(k=>[k,"c_"+k,COL[k]])},
+ {id:"habit",opts:["cubic","octahedral","dodecahedral","prismatic","tabular","platy","rhombohedral","fibrous","botryoidal","granular","massive"].map(k=>[k,"hb_"+k])}
+];
+const TKEY={magnet:"magnet",streak:"streak",hard:"hard",acid:"acid",density:"density",smell:"smell",luster:"luster",color:"color",habit:"habit"};
+function countTests(){return Object.values(T).filter(v=>v!=null).length}
+function renderTests(){
+  const g=document.getElementById("testsGrid");g.replaceChildren();
+  TESTS.forEach((ts,i)=>{
+    const chips=h("div",{class:"chips",role:"group","aria-label":t("tt_"+ts.id)});
+    ts.opts.forEach(([v,lab,sw])=>{chips.append(h("button",{class:"chip",type:"button","aria-pressed":T[ts.id]===v?"true":"false",onclick:()=>{T[ts.id]=T[ts.id]===v?null:v;store.set("tests",T);renderTests();renderMatches();updateAIState()}},sw?h("span",{class:"sw",style:"background:"+sw}):null,t(lab)))});
+    g.append(h("div",{class:"panel test"},
+      h("span",{class:"tnum",text:(i+1<10?"0":"")+(i+1)+" / 09"}),
+      h("h3",{text:t("tt_"+ts.id)}),
+      h("div",{class:"need"},h("b",{text:t("need")+" "}),t("tn_"+ts.id)),
+      h("details",null,h("summary",{text:t("how")}),h("p",{text:t("th_"+ts.id)})),
+      chips));
+  });
+}
+function scoreMin(m){let s=0,n=0;
+  if(T.hard){n++;const[a,b]=HR[T.hard];if(m.h[1]>=a-.25&&m.h[0]<=b+.25)s++}
+  if(T.streak){n++;if(m.st.includes(T.streak))s++}
+  if(T.luster){n++;if(m.lu.includes(T.luster))s++}
+  if(T.color){n++;if(m.co.includes(T.color))s++}
+  if(T.habit){n++;if(m.hb.includes(T.habit))s++}
+  if(T.magnet){n++;if((m.mag?"yes":"no")===T.magnet)s++}
+  if(T.acid){n++;const a=m.acid===1?"fizz":m.acid===2?"powder":"none";if(a===T.acid)s++;else if(T.acid==="powder"&&a==="fizz")s+=.5}
+  if(T.density){n++;const d=m.sg<3?"light":m.sg<=5?"medium":"heavy";if(d===T.density)s++;else if(Math.abs(["light","medium","heavy"].indexOf(d)-["light","medium","heavy"].indexOf(T.density))===1&&(Math.abs(m.sg-3)<.3||Math.abs(m.sg-5)<.4))s+=.5}
+  if(T.smell){n++;if((m.smell||"none")===T.smell)s++}
+  return n?s/n:0}
+function minCard(m,score){
+  const c=h("div",{class:"panel card"});
+  c.append(h("div",{class:"hd"},svgEl(m),h("div",null,h("div",{class:"nm",text:nm(m)}),h("div",{class:"fx",text:m.fx}),score!=null?h("div",{class:"score",text:Math.round(score*100)+"% "+t("match")}):null)));
+  c.append(h("div",null,h("div",{class:"row",style:"justify-content:space-between;font-size:.82rem"},h("span",{class:"muted",text:t("hard_l")+" (Mohs)"}),h("span",{class:"mono",text:hardTxt(m)})),mohsRuler(m.h[0],m.h[1])));
+  const tones=h("div",{class:"chips"});m.co.forEach(k=>tones.append(h("span",{class:"badge",style:"display:inline-flex;gap:5px;align-items:center"},h("span",{class:"sw",style:"background:"+COL[k]}),t("c_"+k))));
+  c.append(h("dl",{class:"props"},
+    h("dt",{text:t("tones")}),h("dd",null,tones),
+    h("dt",{text:t("luster_l")}),h("dd",{text:m.lu.map(k=>t("lu_"+k)).join(", ")}),
+    h("dt",{text:t("streak_l")}),h("dd",{style:"display:flex;gap:6px;align-items:center"},h("span",{class:"sw",style:"background:"+STC[m.st[0]]}),m.st.map(k=>t("s_"+k)).join(", ")),
+    h("dt",{text:t("habit_l")}),h("dd",{text:m.hb.map(k=>t("hb_"+k)).join(", ")}),
+    h("dt",{text:t("sg")}),h("dd",{class:"mono",text:num(m.sg)+" g/cm³"}),
+    h("dt",{text:t("occurs")}),h("dd",{text:m.occ.map(k=>t("o_"+k)).join(", ")})));
+  const b=h("div",{class:"badges"});
+  if(m.mag)b.append(h("span",{class:"badge",text:"🧲 "+t("magnetic")}));
+  if(m.acid===1)b.append(h("span",{class:"badge",text:t("fizzes")}));
+  if(m.acid===2)b.append(h("span",{class:"badge",text:t("fizz_powder")}));
+  m.fl.forEach(f=>b.append(h("span",{class:"badge "+(f==="toxic"?"t":(f==="valuable"||f==="gem")?"v":""),text:t("f_"+f)})));
+  if(b.childNodes.length)c.append(b);
+  return c}
+function renderMatches(){const box=document.getElementById("matches");box.replaceChildren();
+  if(!countTests()){box.append(h("p",{class:"muted",text:t("no_matches")}));return}
+  MIN.map(m=>[m,scoreMin(m)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]||a[0].sg-b[0].sg).slice(0,9).forEach(([m,s])=>box.append(minCard(m,s)))}
+document.getElementById("resetTests").onclick=()=>{Object.keys(T).forEach(k=>T[k]=null);store.set("tests",T);renderTests();renderMatches();updateAIState()};
+
+/* ---------------- catalog ---------------- */
+function renderCatalog(){
+  const f=document.getElementById("catFilter");f.replaceChildren();
+  [["all","all"],["ore","f_ore"],["gem","f_gem"],["toxic","f_toxic"],["ign","o_ign"],["sed","o_sed"],["met","o_met"],["vein","o_vein"]].forEach(([k,l])=>f.append(h("button",{class:"chip",type:"button","aria-pressed":catFilter===k?"true":"false",onclick:()=>{catFilter=k;renderCatalog()}},t(l).split(":")[0])));
+  const q=(document.getElementById("catSearch").value||"").trim().toLowerCase();
+  const box=document.getElementById("catalog");box.replaceChildren();
+  MIN.filter(m=>(catFilter==="all"||m.fl.includes(catFilter)||m.occ.includes(catFilter)||(catFilter==="ore"&&m.fl.includes("valuable")))&&(!q||m.names.some(n=>n.toLowerCase().includes(q))||m.fx.toLowerCase().includes(q)))
+   .sort((a,b)=>nm(a).localeCompare(nm(b),lang)).forEach(m=>box.append(minCard(m,null)))}
+document.getElementById("catSearch").addEventListener("input",renderCatalog);
+
+/* ---------------- identify ---------------- */
+const photoIn=document.getElementById("photoIn");
+photoIn.addEventListener("change",()=>{const max=AI.maxImages||4;for(const f of photoIn.files){if(photos.length<max&&/^image\//.test(f.type))photos.push(f)}photoIn.value="";renderThumbs()});
+function renderThumbs(){const box=document.getElementById("thumbs");box.querySelectorAll("img").forEach(i=>URL.revokeObjectURL(i.src));box.replaceChildren();photos.forEach((f,i)=>{box.append(h("div",{class:"thumb"},h("img",{src:URL.createObjectURL(f),alt:""}),h("button",{type:"button","aria-label":t("remove"),onclick:()=>{photos.splice(i,1);renderThumbs()}},"×")))})}
+document.getElementById("keySave").onclick=()=>{const v=document.getElementById("apiKey").value.trim();store.set("apikey",v);document.getElementById("keyMsg").textContent=t("key_saved")};
+
+function testsForPrompt(){const out=[];const E=I18N.en;
+  if(T.magnet)out.push("magnet test: "+(T.magnet==="yes"?"attracted":"not attracted"));
+  if(T.streak)out.push("streak: "+E["s_"+T.streak]);
+  if(T.hard)out.push("hardness: "+E[T.hard]);
+  if(T.acid)out.push("vinegar/acid: "+E["acid_"+T.acid]);
+  if(T.density)out.push("weight/density: "+E["d_"+T.density]);
+  if(T.smell)out.push("smell when drilled: "+E["sm_"+T.smell]);
+  if(T.luster)out.push("luster: "+E["lu_"+T.luster]);
+  if(T.color)out.push("color: "+E["c_"+T.color]);
+  if(T.habit)out.push("crystal shape: "+E["hb_"+T.habit]);
+  return out.join("; ")}
+function buildPrompt(){
+  const L=LANG_NAME[lang];
+  const ctx=[];const host=document.getElementById("hostIn").value.trim(),loc=document.getElementById("locIn").value.trim(),notes=document.getElementById("notesIn").value.trim();
+  if(host)ctx.push("Host rock (user's guess): "+host);if(loc)ctx.push("Location: "+loc);if(notes)ctx.push("Notes: "+notes);
+  if(document.getElementById("useTests").checked&&countTests())ctx.push("Field tests done by the user: "+testsForPrompt());
+  return `You are an expert mineralogist and field geologist helping someone who drills into rocks and finds small mineral fragments embedded inside them. Look at the attached photo(s) and identify the embedded mineral(s) and the host rock.
+Write every text value in ${L}. Use the common ${L} mineral names.
+${ctx.length?"User context:\n- "+ctx.join("\n- "):"No extra context was given."}
+Be honest about uncertainty: a photo rarely confirms a mineral, so give confidences and name the field tests that would separate the top candidates. Refer to tests by these names in ${L}: magnet test, streak test, hardness test, vinegar (acid) test, weight (density) test, smell test, luster test, hand-lens test.
+If the photo does not show a rock or mineral, say so in "summary" and return an empty "candidates" list.
+Reply with only this JSON, no other text:
+{"summary":"1-2 sentences","host_rock":{"name":"","confidence":0,"why":""},"candidates":[{"name":"","formula":"","mohs":[0,0],"confidence":0,"why":"","distinguish":""}],"observed":{"color":"","luster":"","habit":"","texture":""},"next_tests":["test name: what to do and what each result means"],"safety":"","value":"","photo_tips":""}
+Rules: up to 4 candidates sorted by confidence (0-100, together at most 100). "safety": mention silica dust when drilling and any toxic risk (arsenic, mercury, lead, asbestos) if relevant, otherwise "". "value": realistic commercial or scientific interest, one sentence.`}
+async function analyze(){
+  const msg=document.getElementById("idMsg");msg.dataset.kind="";
+  if(!photos.length){msg.hidden=false;msg.className="note err";msg.dataset.kind="err";msg.textContent=t("no_photo");return}
+  if(AI.mode==="key"&&!store.get("apikey","")){msg.hidden=false;msg.className="note err";msg.dataset.kind="err";msg.textContent=t("err_key");return}
+  msg.hidden=true;ctl=new AbortController();
+  const btn=document.getElementById("analyzeBtn"),stop=document.getElementById("stopBtn");btn.disabled=true;stop.hidden=false;
+  const res=document.getElementById("result");res.replaceChildren(h("div",{class:"row muted"},h("span",{class:"spin"}),t("analyzing")));
+  const prompt=buildPrompt();
+  try{
+    const txt=await ask([{role:"user",content:prompt}],{images:photos.slice(),deep:document.getElementById("deep").checked,signal:ctl.signal});
+    result=parseJSON(txt);resultIsExample=false;turns=[{role:"user",content:prompt+"\n\n(Images were attached to this first message.)"},{role:"assistant",content:JSON.stringify(result)}];
+    result._thumb=await makeThumb(photos[0]).catch(()=>null);
+    result._ctx={host:document.getElementById("hostIn").value.trim(),loc:document.getElementById("locIn").value.trim()};result._saved=false;
+    renderResult();
+  }catch(e){
+    if(e&&e.code==="cancelled"){renderResult()}else{renderResult();msg.hidden=false;msg.className="note err";msg.dataset.kind="err";msg.textContent=errText(e);if(e&&(e.code==="not_granted"||e.code==="sampling_disabled")){AI.mode="none";updateAIState()}}
+  }finally{btn.disabled=false;stop.hidden=true;updateAIState()}
+}
+document.getElementById("analyzeBtn").onclick=analyze;
+document.getElementById("stopBtn").onclick=()=>ctl&&ctl.abort();
+
+function exampleResult(){const p=byId.pyrite,c=byId.chalcopyrite,g=byId.gold;
+  return{summary:t("ex_summary"),host_rock:{name:I18N[lang].tagline?(["Pizarra","Slate","Ardósia","Ardoise","Tonschiefer","Ardesia"][LI[lang]]):"",confidence:70,why:""},
+   candidates:[{name:nm(p),formula:p.fx,mohs:p.h,confidence:82,why:t("ex_why"),distinguish:""},{name:nm(c),formula:c.fx,mohs:c.h,confidence:12,why:"",distinguish:""},{name:nm(g),formula:g.fx,mohs:g.h,confidence:3,why:"",distinguish:""}],
+   observed:{color:t("c_brass"),luster:t("lu_metallic"),habit:t("hb_cubic"),texture:""},next_tests:[t("ex_t1"),t("ex_t2"),t("ex_t3")],safety:"",value:"",photo_tips:""}}
+function sec(title,...kids){return h("div",{class:"stack",style:"gap:6px"},h("h3",{text:title}),...kids)}
+function renderResult(){
+  const r=resultIsExample?exampleResult():result;const box=document.getElementById("result");box.replaceChildren();
+  if(resultIsExample)box.append(h("div",{class:"row"},h("span",{class:"tag ex",text:t("example")}),h("span",{class:"muted",style:"font-size:.85rem",text:t("example_note")})));
+  if(r.summary)box.append(h("p",{style:"margin:0;font-size:1.02rem",text:String(r.summary)}));
+  const cs=Array.isArray(r.candidates)?r.candidates:[];
+  if(cs.length){const list=h("div");cs.forEach(c=>{const pct=Math.max(0,Math.min(100,Number(c.confidence)||0));const mo=Array.isArray(c.mohs)?c.mohs.map(Number):null;
+    list.append(h("div",{class:"cand"},h("div",null,h("div",{class:"nm",text:String(c.name||"")}),c.formula?h("div",{class:"fx mono muted",style:"font-size:.8rem",text:String(c.formula)}):null),h("div",{class:"pct",text:pct+"%"}),
+      h("div",{class:"bar full"},h("i",{style:"width:"+pct+"%"})),
+      mo&&mo[0]>0?h("div",{class:"full"},h("div",{class:"row",style:"justify-content:space-between;font-size:.78rem"},h("span",{class:"muted",text:t("hard_l")+" (Mohs)"}),h("span",{class:"mono",text:mo[0]===mo[1]?num(mo[0]):num(mo[0])+"–"+num(mo[1])})),mohsRuler(mo[0],mo[1]||mo[0])):null,
+      c.why?h("p",{class:"full",style:"margin:2px 0 0;font-size:.9rem",text:String(c.why)}):null,
+      c.distinguish?h("p",{class:"full muted",style:"margin:0;font-size:.85rem"},h("b",{text:t("distinguish")+": "}),String(c.distinguish)):null))});
+    box.append(sec(t("candidates"),list))}
+  if(r.host_rock&&r.host_rock.name)box.append(sec(t("host_rock"),h("p",{style:"margin:0"},h("b",{text:String(r.host_rock.name)}),r.host_rock.confidence?h("span",{class:"mono muted",text:" · "+Math.round(Number(r.host_rock.confidence)||0)+"%"}):null,r.host_rock.why?h("span",{class:"muted",text:" — "+r.host_rock.why}):null)));
+  const o=r.observed||{};const dl=h("dl",{class:"props"});[["color","obs_color"],["luster","obs_luster"],["habit","obs_habit"],["texture","obs_texture"]].forEach(([k,l])=>{if(o[k])dl.append(h("dt",{text:t(l)}),h("dd",{text:String(o[k])}))});
+  if(dl.childNodes.length)box.append(sec(t("observed"),dl));
+  if(Array.isArray(r.next_tests)&&r.next_tests.length){const ul=h("ul",{class:"clean"});r.next_tests.forEach(x=>ul.append(h("li",{text:String(x)})));box.append(sec(t("next_tests"),ul,h("a",{href:"#tests",style:"color:var(--accent);font-size:.88rem;font-weight:500",text:t("tab_tests")+" →"})))}
+  if(r.safety)box.append(h("div",{class:"callout"},h("b",{text:t("safety")+": "}),String(r.safety)));
+  if(r.value)box.append(sec(t("value"),h("p",{style:"margin:0",text:String(r.value)})));
+  if(r.photo_tips)box.append(h("p",{class:"muted",style:"margin:0;font-size:.85rem"},h("b",{text:t("photo_tips")+": "}),String(r.photo_tips)));
+  if(!resultIsExample){
+    const sb=h("button",{class:"btn",type:"button",disabled:r._saved?true:null,onclick:()=>{saveToCollection(r);sb.textContent=t("saved");sb.disabled=true}},r._saved?t("saved"):t("save"));
+    box.append(h("div",{class:"row"},sb));
+    if(AI.mode==="claude"||AI.mode==="key")box.append(followUp());
+  }
+}
+function followUp(){
+  const wrap=h("div",{class:"stack",style:"gap:8px;border-top:1px solid var(--line);padding-top:12px"});const log=h("div",{class:"chat"});
+  turns.slice(2).forEach(tu=>log.append(h("div",{class:"msg "+(tu.role==="user"?"u":"a"),text:tu.content})));
+  const inp=h("input",{type:"text",id:"followIn",placeholder:t("follow_ph"),style:"flex:1;min-width:0"});
+  const send=h("button",{class:"btn primary",type:"button"},t("send"));
+  const go=async()=>{const q=inp.value.trim();if(!q)return;inp.value="";log.append(h("div",{class:"msg u",text:q}));const a=h("div",{class:"msg a",text:t("thinking")});log.append(a);
+    turns.push({role:"user",content:q+"\n\n(Answer in "+LANG_NAME[lang]+", in plain text, concisely.)"});send.disabled=true;
+    try{const txt=await ask(turns,{onText:x=>{a.textContent=x}});a.textContent=txt;turns.push({role:"assistant",content:txt})}
+    catch(e){turns.pop();a.textContent=(e&&e.text)||errText(e)}finally{send.disabled=false}};
+  send.onclick=go;inp.addEventListener("keydown",e=>{if(e.key==="Enter")go()});
+  wrap.append(log,h("div",{class:"row"},inp,send));return wrap}
+
+/* ---------------- collection ---------------- */
+function makeThumb(file){return new Promise((res,rej)=>{const url=URL.createObjectURL(file);const im=new Image();im.onload=()=>{const s=Math.min(1,360/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL("image/jpeg",.72))};im.onerror=()=>{URL.revokeObjectURL(url);rej()};im.src=url})}
+function saveToCollection(r){const list=store.get("coll",[]);const top=(r.candidates||[])[0]||{};
+  const item={id:Date.now(),date:new Date().toISOString(),name:String(top.name||"?"),conf:Number(top.confidence)||0,thumb:r._thumb||null,loc:r._ctx?r._ctx.loc:"",host:(r.host_rock&&r.host_rock.name)||(r._ctx?r._ctx.host:""),result:Object.assign({},r,{_thumb:null})};
+  list.unshift(item);r._saved=true;if(!store.set("coll",list)){item.thumb=null;store.set("coll",list)}renderCollection()}
+function renderCollection(){const box=document.getElementById("coll");box.replaceChildren();const list=store.get("coll",[]);
+  if(!list.length){box.append(h("p",{class:"muted",text:t("col_empty")}));return}
+  list.forEach(it=>{let armed=false;const del=h("button",{class:"btn small",type:"button"},t("col_delete"));
+    del.onclick=()=>{if(!armed){armed=true;del.textContent=t("col_sure");del.style.color="var(--danger)";return}store.set("coll",store.get("coll",[]).filter(x=>x.id!==it.id));renderCollection()};
+    const d=new Date(it.date);
+    box.append(h("div",{class:"panel card"},it.thumb?h("img",{src:it.thumb,alt:it.name}):null,
+      h("div",{class:"row",style:"justify-content:space-between"},h("span",{class:"nm",text:it.name}),h("span",{class:"score",text:Math.round(it.conf)+"%"})),
+      h("div",{class:"muted",style:"font-size:.84rem"},d.toLocaleDateString(lang)+(it.loc?" · "+it.loc:"")+(it.host?" · "+it.host:"")),
+      h("div",{class:"row"},h("button",{class:"btn small",type:"button",onclick:()=>{result=Object.assign({},it.result,{_saved:true});resultIsExample=false;turns=[{role:"user",content:"Earlier identification result (JSON): "+JSON.stringify(it.result)},{role:"assistant",content:"Understood."}];renderResult();location.hash="#identify"}},t("col_open")),del)))})}
+
+/* ---------------- learn ---------------- */
+function renderLearn(){
+  const box=document.getElementById("levels");box.replaceChildren();let done=0,total=0;
+  for(let n=1;n<=5;n++){const lv=h("div",{class:"lv"});lv.append(h("h3",null,h("span",{class:"tnum",text:"NIVEL ".replace("NIVEL",["NIVEL","LEVEL","NÍVEL","NIVEAU","STUFE","LIVELLO"][LI[lang]])+n}),t("lv"+n+"_t")));
+    ["a","b","c"].forEach(x=>{const k=n+x;total++;if(path[k])done++;const id="p"+k;
+      lv.append(h("label",{class:"check",for:id},h("input",{type:"checkbox",id,checked:path[k]?true:null,onchange:e=>{path[k]=e.target.checked;store.set("path",path);renderLearn()}}),h("span",{text:t("lv"+n+"_"+x)})))});
+    box.append(lv)}
+  const pct=Math.round(done/total*100);document.getElementById("progBar").style.width=pct+"%";document.getElementById("progTxt").textContent=done+"/"+total;
+  const kit=document.getElementById("kit");kit.replaceChildren(...t("kit").split("|").map(x=>h("li",{text:x})));
+  const sf=document.getElementById("safety");sf.replaceChildren(...t("g_safe").split("|").map(x=>h("li",{text:x})));
+  const tools={2.5:"tool_nail",3.5:"tool_coin",5.5:"tool_knife",6.5:"tool_plate"};
+  const tab=document.getElementById("mohsTab");tab.replaceChildren();
+  MOHS.forEach(([id,v])=>{const m=byId[id];const toolsHere=Object.entries(tools).filter(([k])=>Math.floor(Number(k))===v).map(([,k])=>t(k)+" ≈ "+num(Number(Object.keys(tools).find(x=>tools[x]===k))));
+    if(v===5)toolsHere.push(t("tool_glass")+" ≈ "+num(5.5));
+    tab.append(h("tr",null,h("td",{text:v}),h("td",{style:"width:44px"},(()=>{const s=svgEl(m);s.setAttribute("width","36");s.setAttribute("height","36");return s})()),h("td",null,h("b",{text:nm(m)}),h("span",{class:"mono muted",style:"font-size:.78rem",text:"  "+m.fx})),h("td",{class:"muted",style:"font-size:.84rem",text:toolsHere.join(" · ")})))});
+  renderQuiz();
+}
+function newQuiz(){const m=MIN[Math.floor(Math.random()*MIN.length)];const others=MIN.filter(x=>x.id!==m.id).sort(()=>Math.random()-.5).slice(0,3);quiz.m=m;quiz.opts=[m,...others].sort(()=>Math.random()-.5);quiz.picked=null}
+function renderQuiz(){if(!quiz.m)newQuiz();const box=document.getElementById("quiz");box.replaceChildren();const m=quiz.m;
+  const s=svgEl(m);s.setAttribute("width","96");s.setAttribute("height","96");s.setAttribute("aria-label","?");s.style.cssText="background:var(--soft);border-radius:8px;flex:none";
+  box.append(h("div",{class:"hd row",style:"align-items:flex-start;flex-wrap:nowrap"},s,h("dl",{class:"props",style:"flex:1"},
+    h("dt",{text:t("hard_l")}),h("dd",{class:"mono",text:hardTxt(m)}),
+    h("dt",{text:t("streak_l")}),h("dd",{text:m.st.map(k=>t("s_"+k)).join(", ")}),
+    h("dt",{text:t("luster_l")}),h("dd",{text:m.lu.map(k=>t("lu_"+k)).join(", ")}),
+    h("dt",{text:t("tones")}),h("dd",{text:m.co.slice(0,4).map(k=>t("c_"+k)).join(", ")}),
+    h("dt",{text:t("sg")}),h("dd",{class:"mono",text:num(m.sg)}),
+    m.mag?h("dt",{text:"🧲"}):null,m.mag?h("dd",{text:t("magnetic")}):null)));
+  const opts=h("div",{class:"quizopts"});
+  quiz.opts.forEach(o=>{const cls="btn"+(quiz.picked?(o.id===m.id?" good":(o.id===quiz.picked?" bad":"")):"");opts.append(h("button",{class:cls,type:"button",disabled:quiz.picked?true:null,onclick:()=>{quiz.picked=o.id;quiz.total++;if(o.id===m.id)quiz.score++;renderQuiz()}},nm(o)))});
+  box.append(opts);
+  const foot=h("div",{class:"row",style:"justify-content:space-between"});
+  foot.append(h("span",{class:"muted",style:"font-size:.88rem"},quiz.picked?(quiz.picked===m.id?t("quiz_right"):t("quiz_wrong")+" "+nm(m)+"."):"",h("span",{class:"mono",text:"  "+t("quiz_score")+": "+quiz.score+"/"+quiz.total})));
+  if(quiz.picked)foot.append(h("button",{class:"btn small",type:"button",onclick:()=>{newQuiz();renderQuiz()}},t("quiz_next")));
+  box.append(foot)}
+
+/* ---------------- boot ---------------- */
+const sel=document.getElementById("langSel");Object.entries(LANGS).forEach(([k,v])=>sel.append(h("option",{value:k,text:v})));sel.value=lang;
+sel.onchange=()=>{lang=sel.value;store.set("lang",lang);applyI18n()};
+route();applyI18n();initAI();
+</script>
+</body></html>

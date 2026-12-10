@@ -1,0 +1,48 @@
+name: Litoscopio (compilar APK)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "litoscopio/**"
+      - ".github/workflows/compilar-litoscopio.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+      - name: Compilar
+        working-directory: litoscopio
+        run: gradle assembleRelease --no-daemon
+      - name: Renombrar
+        run: |
+          mkdir -p salida
+          cp litoscopio/app/build/outputs/apk/release/app-release.apk salida/Litoscopio.apk
+          ls -la salida
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Litoscopio
+          path: salida/Litoscopio.apk
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          NOTAS="Litoscopio: identificador de rocas y minerales. Benshalyahu · El Hebreo de Venezuela. build ${{ github.run_number }}"
+          if gh release view litoscopio-ultimo >/dev/null 2>&1; then
+            gh release upload litoscopio-ultimo salida/Litoscopio.apk --clobber
+            gh release edit litoscopio-ultimo --notes "$NOTAS"
+          else
+            gh release create litoscopio-ultimo salida/Litoscopio.apk --title "Litoscopio" --prerelease --latest=false --notes "$NOTAS"
+          fi
