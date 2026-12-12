@@ -26,8 +26,23 @@ jobs:
       - name: Fotos reales de los minerales (Wikimedia Commons)
         continue-on-error: true
         run: python3 litoscopio/fotos.py litoscopio/app/src/main/assets
+      - name: Firma oficial de Chamos (la misma de todas las apps)
+        env:
+          CHAMOS_KEYSTORE_B64: ${{ secrets.CHAMOS_KEYSTORE_B64 }}
+          CHAMOS_KEY_ALIAS: ${{ secrets.CHAMOS_KEY_ALIAS }}
+          CHAMOS_KEY_PASSWORD: ${{ secrets.CHAMOS_KEY_PASSWORD }}
+          CHAMOS_STORE_PASSWORD: ${{ secrets.CHAMOS_STORE_PASSWORD }}
+        run: |
+          if [ -z "$CHAMOS_KEYSTORE_B64" ] || [ -z "$CHAMOS_KEY_ALIAS" ] || [ -z "$CHAMOS_KEY_PASSWORD" ] || [ -z "$CHAMOS_STORE_PASSWORD" ]; then
+            echo "::error::Faltan los secretos CHAMOS_KEYSTORE_B64, CHAMOS_KEY_ALIAS, CHAMOS_KEY_PASSWORD y CHAMOS_STORE_PASSWORD"; exit 1
+          fi
+          printf '%s' "$CHAMOS_KEYSTORE_B64" | base64 -d > litoscopio/chamos.keystore
       - name: Compilar
         working-directory: litoscopio
+        env:
+          CHAMOS_KEY_ALIAS: ${{ secrets.CHAMOS_KEY_ALIAS }}
+          CHAMOS_KEY_PASSWORD: ${{ secrets.CHAMOS_KEY_PASSWORD }}
+          CHAMOS_STORE_PASSWORD: ${{ secrets.CHAMOS_STORE_PASSWORD }}
         run: gradle assembleRelease --no-daemon
       - name: Renombrar
         run: |

@@ -9,8 +9,16 @@ android {
     versionCode 2
     versionName "1.1"
   }
+  signingConfigs {
+    chamos {
+      storeFile file('../chamos.keystore')
+      storePassword System.getenv('CHAMOS_STORE_PASSWORD')
+      keyAlias System.getenv('CHAMOS_KEY_ALIAS')
+      keyPassword System.getenv('CHAMOS_KEY_PASSWORD')
+    }
+  }
   buildTypes {
-    release { minifyEnabled false; signingConfig signingConfigs.debug }
+    release { minifyEnabled false; signingConfig signingConfigs.chamos }
   }
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

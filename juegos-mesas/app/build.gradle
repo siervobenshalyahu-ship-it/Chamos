@@ -10,12 +10,13 @@ android {
         versionCode Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '1')
         versionName '1.0.0'
     }
+    // Firma oficial de Chamos (la misma de todas las apps de Chamos). La llave llega por secretos de GitHub.
     signingConfigs {
         release {
-            storeFile file('../juegos.keystore')
-            storePassword System.getenv('JUEGOS_KEYSTORE_PASSWORD')
-            keyAlias 'juegos'
-            keyPassword System.getenv('JUEGOS_KEYSTORE_PASSWORD')
+            storeFile file('../chamos.keystore')
+            storePassword System.getenv('CHAMOS_STORE_PASSWORD')
+            keyAlias System.getenv('CHAMOS_KEY_ALIAS')
+            keyPassword System.getenv('CHAMOS_KEY_PASSWORD')
         }
     }
     buildTypes {
