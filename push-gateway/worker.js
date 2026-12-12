@@ -707,6 +707,143 @@ async function chatIA(request, env) {
   return resp({ error: "No pude responder ahora. Intenta otra vez.", detalle: errores.join(" | ").slice(0, 400) }, 502);
 }
 
+// ───────────────────────── Litoscopio: identificar rocas y minerales por foto (Workers AI, gratis) ─────────────────────────
+// La app Litoscopio (APK) manda la foto en base64 y el texto de instrucciones. Usa el mismo enlace AI y la base D1 (tabla ia_uso).
+const MODELOS_ROCAS = ["@cf/meta/llama-4-scout-17b-16e-instruct", "@cf/google/gemma-3-12b-it", "@cf/mistralai/mistral-small-3.1-24b-instruct"];
+const MODELO_ROCAS_TEXTO = "@cf/meta/llama-3.1-8b-instruct";
+const LIMITE_ROCAS_PERSONA_DIA = 25;
+const LIMITE_ROCAS_GLOBAL_DIA = 300;
+
+// Memoria de Litoscopio: casos confirmados por la gente (sin fotos, solo texto) para que la IA aprenda de sus aciertos y errores.
+async function tablaCasos(env) {
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS rocas_casos (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER, anon TEXT, region TEXT, pruebas TEXT, observado TEXT, ia TEXT, correcto TEXT, fuente TEXT)"
+  ).run();
+}
+const palabras = (t) => new Set(String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/[^a-z0-9.]+/).filter((w) => w.length > 2));
+async function memoriaRocas(env, pruebas, region) {
+  try {
+    await tablaCasos(env);
+    const casos = (await env.DB.prepare("SELECT region, pruebas, observado, ia, correcto, fuente FROM rocas_casos WHERE correcto != '' ORDER BY id DESC LIMIT 300").all()).results || [];
+    if (!casos.length) return "";
+    const p = palabras(pruebas + " " + region);
+    const puntua = (c) => {
+      const w = palabras(c.pruebas + " " + c.region + " " + c.observado);
+      let n = 0;
+      for (const x of p) if (w.has(x)) n++;
+      return n + (c.fuente === "laboratorio" ? 2 : 0);
+    };
+    const mejores = casos.map((c) => [puntua(c), c]).sort((a, b) => b[0] - a[0]).slice(0, 8).map((x) => x[1]);
+    const fallos = (await env.DB.prepare(
+      "SELECT ia, correcto, COUNT(*) n FROM rocas_casos WHERE correcto != '' AND ia != '' AND lower(ia) != lower(correcto) GROUP BY lower(ia), lower(correcto) ORDER BY n DESC LIMIT 8"
+    ).all()).results || [];
+    let t = "\n\nLEARN FROM CONFIRMED CASES reported by users of this app (real samples, confirmed by field tests or a lab):\n";
+    for (const c of mejores)
+      t += "- " + corto(c.correcto, 60) + " (confirmed by " + corto(c.fuente, 20) + ")" + (c.region ? " in " + corto(c.region, 60) : "") + (c.pruebas ? "; tests: " + corto(c.pruebas, 200) : "") + (c.observado ? "; looked like: " + corto(c.observado, 160) : "") + "\n";
+    if (fallos.length) {
+      t += "PAST MISTAKES to avoid (the AI said X but it was really Y):\n";
+      for (const f of fallos) t += "- said " + corto(f.ia, 60) + ", was " + corto(f.correcto, 60) + " (" + f.n + " times)\n";
+    }
+    return t;
+  } catch (e) {
+    console.error(e);
+    return "";
+  }
+}
+
+async function aprenderRocas(request, env) {
+  const resp = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json", ...CORS } });
+  if (!env.DB) return resp({ error: "no_activa" }, 503);
+  const raw = await request.text();
+  if (raw.length > 6000) return resp({ error: "muy_grande" }, 413);
+  let d;
+  try {
+    d = JSON.parse(raw);
+  } catch {
+    return resp({ error: "json" }, 400);
+  }
+  const correcto = corto(d.correcto, 80).trim();
+  if (!correcto) return resp({ error: "falta" }, 400);
+  const fuente = ["pruebas", "laboratorio", "usuario"].includes(d.fuente) ? d.fuente : "usuario";
+  await prepararTablas(env);
+  await tablaCasos(env);
+  const dia = new Date(Date.now() - 4 * 3600 * 1000).toISOString().slice(0, 10);
+  const anon = "ra:" + (await hashCorto(request.headers.get("cf-connecting-ip") || "sin-ip"));
+  const fila = await env.DB.prepare("INSERT INTO ia_uso (clave, dia, n) VALUES (?1, ?2, 1) ON CONFLICT(clave, dia) DO UPDATE SET n = n + 1 RETURNING n").bind(anon, dia).first();
+  if (fila && fila.n > 60) return resp({ error: "limite_persona" }, 429);
+  await env.DB.prepare("INSERT INTO rocas_casos (ts, anon, region, pruebas, observado, ia, correcto, fuente) VALUES (?1,?2,?3,?4,?5,?6,?7,?8)")
+    .bind(Date.now(), anon, corto(d.region, 80), corto(d.pruebas, 400), corto(d.observado, 300), corto(d.ia, 80), correcto, fuente).run();
+  const total = await env.DB.prepare("SELECT COUNT(*) n FROM rocas_casos").first();
+  return resp({ ok: true, total: total ? total.n : 0 });
+}
+
+async function rocasIA(request, env) {
+  const resp = (obj, status = 200) =>
+    new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json", ...CORS } });
+  if (!env.AI || !env.DB) return resp({ error: "no_activa" }, 503);
+  const raw = await request.text();
+  if (raw.length > 3000000) return resp({ error: "muy_grande" }, 413);
+  let d;
+  try {
+    d = JSON.parse(raw);
+  } catch {
+    return resp({ error: "json" }, 400);
+  }
+  const prompt = typeof d.prompt === "string" ? d.prompt.slice(0, 7000) : "";
+  const imagenes = (Array.isArray(d.imagenes) ? d.imagenes : [])
+    .filter((x) => typeof x === "string" && x.length > 100 && x.length < 1400000 && /^[A-Za-z0-9+/=]+$/.test(x))
+    .slice(0, 2);
+  const charla = (Array.isArray(d.mensajes) ? d.mensajes : [])
+    .filter((m) => m && (m.rol === "user" || m.rol === "assistant") && typeof m.texto === "string" && m.texto.trim())
+    .slice(-8)
+    .map((m) => ({ role: m.rol, content: m.texto.slice(0, 4000) }));
+  if (!prompt && !charla.length) return resp({ error: "falta" }, 400);
+
+  await prepararTablas(env);
+  const dia = new Date(Date.now() - 4 * 3600 * 1000).toISOString().slice(0, 10);
+  const ip = request.headers.get("cf-connecting-ip") || "sin-ip";
+  const clavePersona = "rp:" + (await hashCorto(ip));
+  const sumar = (clave) =>
+    env.DB.prepare("INSERT INTO ia_uso (clave, dia, n) VALUES (?1, ?2, 1) ON CONFLICT(clave, dia) DO UPDATE SET n = n + 1 RETURNING n").bind(clave, dia);
+  const [persona, global] = await env.DB.batch([sumar(clavePersona), sumar("rocas")]);
+  if (persona.results[0].n > LIMITE_ROCAS_PERSONA_DIA) return resp({ error: "limite_persona" }, 429);
+  if (global.results[0].n > LIMITE_ROCAS_GLOBAL_DIA) return resp({ error: "limite_global" }, 429);
+
+  const leer = (salida) => {
+    if (typeof salida === "string") return salida;
+    const r = salida && (salida.response !== undefined ? salida.response : salida.result && salida.result.response);
+    return typeof r === "string" ? r : r ? JSON.stringify(r) : "";
+  };
+  const errores = [];
+  const lista = imagenes.length ? MODELOS_ROCAS : [MODELO_ROCAS_TEXTO];
+  for (const modelo of lista) {
+    try {
+      let mensajes;
+      if (imagenes.length) {
+        const memoria = await memoriaRocas(env, corto(d.pruebas, 400), corto(d.region, 80));
+        const contenido = [{ type: "text", text: prompt + memoria }].concat(
+          imagenes.map((b) => ({ type: "image_url", image_url: { url: "data:image/jpeg;base64," + b } }))
+        );
+        mensajes = [{ role: "user", content: contenido }];
+      } else {
+        mensajes = (prompt ? [{ role: "system", content: prompt }] : []).concat(charla);
+      }
+      const texto = leer(await env.AI.run(modelo, { messages: mensajes, max_tokens: 1500 }));
+      if (!texto.trim()) {
+        errores.push(modelo + ": vacía");
+        continue;
+      }
+      await env.DB.prepare("INSERT INTO eventos (ts, tipo, anon, pais, extra) VALUES (?1,'rocas',?2,?3,?4)")
+        .bind(Date.now(), clavePersona, corto(request.cf && request.cf.country, 4), corto(modelo, 60)).run();
+      return resp({ texto: texto.trim(), modelo });
+    } catch (e) {
+      console.error(e);
+      errores.push(modelo + ": " + corto(e && e.message ? e.message : e, 160));
+    }
+  }
+  return resp({ error: "fallo", detalle: errores.join(" | ").slice(0, 500) }, 502);
+}
+
 const PANEL_HTML = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Panel de Chamos</title><style>
 :root{color-scheme:dark}body{margin:0;background:#0b1220;color:#e8eefc;font:15px system-ui,sans-serif;padding:16px}
@@ -1801,6 +1938,22 @@ export default {
       } catch (e) {
         console.error(e);
         return jsonCors({ error: String(e.message || e) }, 500);
+      }
+    }
+    if (url.pathname === "/rocas/aprender" && request.method === "POST") {
+      try {
+        return await aprenderRocas(request, env);
+      } catch (e) {
+        console.error(e);
+        return jsonCors({ error: "Error interno" }, 500);
+      }
+    }
+    if (url.pathname === "/rocas" && request.method === "POST") {
+      try {
+        return await rocasIA(request, env);
+      } catch (e) {
+        console.error(e);
+        return jsonCors({ error: "Error interno" }, 500);
       }
     }
     if (url.pathname === "/ia" && request.method === "POST") {

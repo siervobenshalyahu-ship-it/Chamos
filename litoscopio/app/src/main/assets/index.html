@@ -124,6 +124,13 @@ ul.clean li{margin:3px 0}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
 .card{display:flex;flex-direction:column;gap:8px}
 .card .hd{display:flex;gap:12px;align-items:center}
+.howto summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:.9rem}
+.howto h4{margin:10px 0 4px;font-size:.86rem;font-family:var(--f-display)}
+.howto ul{font-size:.87rem}
+.foto{margin:0;display:flex;flex-direction:column;gap:3px}
+.foto img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:var(--soft);max-width:100%}
+.foto figcaption{font-size:.7rem;text-align:right}
+.foto figcaption a{color:var(--muted)}
 .card .hd svg{flex:none;width:84px;height:84px;border-radius:8px;background:var(--soft)}
 .card .hd div{min-width:0}
 .card .nm{font-family:var(--f-display);font-weight:600;font-size:1.05rem}
@@ -181,6 +188,7 @@ ul.clean li{margin:3px 0}
   <div><h2 data-i18n="id_title"></h2><p class="lead" data-i18n="id_sub"></p></div>
   <div class="grid2">
     <div class="panel stack">
+      <p id="freeBox" class="note" hidden data-i18n="free_note"></p>
       <div id="keyBox" class="stack" hidden>
         <h3 data-i18n="key_title"></h3>
         <p class="muted" style="margin:0;font-size:.85rem" data-i18n="key_help"></p>
@@ -221,7 +229,7 @@ ul.clean li{margin:3px 0}
 
 <!-- CATALOG -->
 <section id="v-catalog" class="stack" hidden>
-  <div><h2 data-i18n="cat_title"></h2><p class="lead" data-i18n="cat_sub"></p></div>
+  <div><h2 data-i18n="cat_title"></h2><p class="lead" id="catLead"></p></div>
   <div class="row"><input type="search" id="catSearch" style="max-width:360px" data-i18n-ph="search_ph"><span class="muted" style="font-size:.82rem" data-i18n="illus_note"></span></div>
   <div class="row chips" id="catFilter"></div>
   <div id="catalog" class="cards"></div>
@@ -261,13 +269,14 @@ ul.clean li{margin:3px 0}
 </section>
 </main>
 
+<script src="fotos.js"></script>
 <script>
 "use strict";
 /* ---------------- i18n ---------------- */
 const LANGS={es:"Español",en:"English",pt:"Português",fr:"Français",de:"Deutsch",it:"Italiano"};
 const LANG_NAME={es:"Spanish",en:"English",pt:"Portuguese",fr:"French",de:"German",it:"Italian"};
 const I18N={
-es:{tagline:"Identificador de rocas y minerales",lang:"Idioma",tab_identify:"Identificar",tab_tests:"Pruebas",tab_catalog:"Catálogo",tab_learn:"Ruta del minero",tab_collection:"Colección",
+es:{fx_conchoidal:"Fractura concoidea (curva, como vidrio roto), sin planos de exfoliación",fx_hexagonal_prism:"Prismas de 6 caras terminados en punta",fx_rhomb_cleavage:"Se parte en romboedros perfectos (cajitas inclinadas)",fx_double_refraction:"Un cristal transparente duplica las letras que ves a través",fx_fluorescent:"Puede brillar bajo luz ultravioleta (linterna UV)",fx_two_cleavages_90:"Dos planos de exfoliación casi en ángulo recto (~90°)",fx_twin_lines:"Finas rayas paralelas (maclas) en las caras brillantes",fx_elastic_sheets:"Se separa en láminas finas que se doblan y vuelven a su forma",fx_inelastic_sheets:"Láminas que se doblan pero no vuelven a su forma",fx_striations:"Caras con estrías finas paralelas",fx_tarnish:"Se empaña con colores tornasol (azul, morado, verde)",fx_cubic_cleavage:"Se parte en cubos perfectos",fx_very_heavy:"Muy pesado para su tamaño",fx_earthy_red:"Aunque se vea negro o plateado, su polvo es rojo",fx_rusty:"Manchas de óxido amarillo-pardo; forma el «sombrero de hierro» sobre las vetas",fx_banded:"Bandas curvas de verde claro y oscuro al cortarla",fx_grains_sugar:"Granos verdes como azúcar, típico dentro del basalto",fx_triangular_prism:"Prismas largos de sección triangular con estrías a lo largo",fx_cleavage_60_120:"Dos exfoliaciones a ~60° y ~120°",fx_octahedral_cleavage:"Se parte en octaedros (4 direcciones)",fx_soapy:"Tacto jabonoso o grasoso; la uña lo raya fácil",fx_pistachio:"Color verde pistacho característico",fx_malleable:"Se aplana con el martillo sin romperse (maleable)",fx_fibers_separate:"Se separa en fibras flexibles: no lo rompas ni inhales el polvo",fx_waxy_green:"Aspecto ceroso, verde y a veces moteado como piel de serpiente",fx_very_hard:"Raya con facilidad el vidrio y hasta el cuarzo",fx_garlic_strike:"Al golpearlo suelta olor a ajo (arsénico): no lo inhales",fx_resin_cleavage:"Brillo resinoso y muchas caras de exfoliación brillantes",fx_with_malachite:"Suele aparecer junto a la malaquita verde",tx_coarse_crystals:"Cristales grandes que se ven a simple vista",tx_giant_crystals:"Cristales gigantes, de varios centímetros",tx_fine:"Grano muy fino: los cristales no se ven",tx_interlocking:"Cristales entrelazados, sin capas",tx_glassy:"Vidrio natural brillante con fractura curva y filosa",tx_vesicular:"Llena de huecos de burbujas de gas",tx_floats:"Tan liviana que flota en el agua",tx_sand_grains:"Granos de arena que se sienten como lija",tx_clay:"Muy fina y blanda; huele a tierra mojada al echarle aliento",tx_pebbles:"Piedras redondeadas pegadas por un cemento natural",tx_layers:"Capas o estratos visibles",tx_fossils:"Puede tener fósiles o conchas",tx_slaty:"Se parte en lajas planas y finas que suenan al golpearlas",tx_shiny_foliation:"Láminas onduladas con brillo de mica",tx_banded_gneiss:"Bandas alternas claras y oscuras",tx_sugary:"Textura azucarada que destella al girarla",tx_breaks_through:"Se rompe atravesando los granos, no alrededor",cat_min:"Minerales",cat_rock:"Rocas",rock_sub:"Cada roca muestra su textura, cómo probarla y qué minerales puede esconder.",howto:"Cómo probarlo",key_signs:"Señas clave",confused:"Se confunde con",contains:"Minerales que puede contener",texture:"Textura",glass_yes:"Raya el vidrio",glass_no:"No raya el vidrio",rk_ore:"Buena roca para buscar minerales de valor",rock_type:"Tipo",fb_q:"¿Acertó Chamos IA? Enséñale",fb_yes:"Sí, es",fb_no:"No, era otro",fb_which:"¿Cuál era?",fb_other:"Otro (escríbelo)",fb_how:"¿Cómo lo confirmaste?",fb_src_pruebas:"Con las pruebas de campo",fb_src_lab:"En un laboratorio",fb_src_user:"A simple vista",fb_send:"Enseñar a Chamos IA",fb_thanks:"¡Gracias! Chamos IA ya aprendió de {n} casos confirmados y los usará en los próximos análisis.",adjusted:"Porcentajes ajustados también con tus pruebas de campo.",fb_fromtests:"Coincide con tus pruebas de campo.",free_note:"Identificación gratis con la IA de Chamos: hasta 25 análisis al día, sin claves. Es menos precisa que un geólogo: confirma siempre con las pruebas de campo.",err_limit:"Llegaste al límite de análisis gratis de hoy. Vuelve mañana o usa las pruebas de campo.",tagline:"Identificador de rocas y minerales",lang:"Idioma",tab_identify:"Identificar",tab_tests:"Pruebas",tab_catalog:"Catálogo",tab_learn:"Ruta del minero",tab_collection:"Colección",
 id_title:"Identifica el mineral incrustado",id_sub:"Sube fotos del fragmento dentro de la roca. Claude analiza color, brillo, forma y la roca que lo contiene, y te dice qué pruebas lo confirman.",
 add_photos:"Tomar o subir fotos",photos_hint:"Una foto de cerca y otra más amplia. Moja la piedra para resaltar los colores y usa luz natural.",remove:"Quitar",
 host_label:"Roca que lo contiene",host_ph:"Ej.: granito, basalto, pizarra… (si lo sabes)",loc_label:"Lugar",loc_ph:"Región o país donde la encontraste",notes_label:"Notas",notes_ph:"Tamaño, qué pasó al taladrar, olor, chispas, color del polvo…",
@@ -294,7 +303,7 @@ c_colorless:"Incoloro",c_white:"Blanco",c_gray:"Gris",c_black:"Negro",c_brass:"L
 hb_cubic:"Cubos",hb_octahedral:"Octaedros",hb_dodecahedral:"Dodecaedros",hb_prismatic:"Prismas",hb_tabular:"Tablas",hb_platy:"Láminas",hb_rhombohedral:"Romboedros",hb_fibrous:"Fibras",hb_botryoidal:"Racimos redondeados",hb_granular:"Granos",hb_massive:"Masivo",
 f_toxic:"Tóxico: no inhales el polvo",f_ore:"Mena metálica",f_gem:"Puede ser gema",f_valuable:"Valioso",f_foolsgold:"«Oro de los tontos»",
 o_ign:"Rocas ígneas",o_sed:"Rocas sedimentarias",o_met:"Rocas metamórficas",o_vein:"Vetas",occurs:"Dónde aparece",
-cat_title:"Catálogo de minerales",cat_sub:"Cada ficha muestra la forma típica del cristal, sus tonalidades, dureza, brillo, raya y dónde suele aparecer.",search_ph:"Buscar mineral…",illus_note:"Ilustraciones de la forma típica, no fotografías.",all:"Todos",
+cat_title:"Catálogo de minerales",cat_sub:"Cada ficha muestra la forma típica del cristal, sus tonalidades, dureza, brillo, raya y dónde suele aparecer.",search_ph:"Buscar mineral…",illus_note:"Fotos reales de Wikimedia Commons; el dibujo muestra la forma típica del cristal.",all:"Todos",
 tones:"Tonalidades",streak_l:"Raya",luster_l:"Brillo",habit_l:"Formas",hard_l:"Dureza",magnetic:"Magnético",fizzes:"Burbujea con ácido",fizz_powder:"Burbujea en polvo",
 col_title:"Tu colección",col_empty:"Aún no has guardado muestras. Identifica una y toca «Guardar en colección».",col_open:"Ver resultado",col_delete:"Borrar",col_sure:"¿Borrar de verdad?",
 lv_title:"Ruta del minero",lv_sub:"Cinco niveles para pasar de aficionado a minero profesional. Marca cada paso cuando lo domines.",progress:"Progreso",
@@ -310,7 +319,7 @@ g_disclaimer:"Una foto no confirma un mineral. Para valor comercial o minerales 
 tool_nail:"Uña",tool_coin:"Moneda de cobre",tool_knife:"Navaja de acero",tool_glass:"Vidrio",tool_plate:"Porcelana",
 ex_summary:"Cubos metálicos color latón incrustados en una pizarra gris oscura: muy probablemente pirita.",ex_why:"Brillo metálico, color latón y cristales cúbicos con estrías.",ex_t1:"Prueba de la raya: negro verdosa = pirita; amarilla dorada = oro.",ex_t2:"Prueba de dureza: la navaja no la raya (pirita) o sí la raya (calcopirita).",ex_t3:"Prueba del imán: no debe atraerlo; si lo atrae, hay magnetita o pirrotina."},
 
-en:{tagline:"Rock & mineral identifier",lang:"Language",tab_identify:"Identify",tab_tests:"Tests",tab_catalog:"Catalog",tab_learn:"Miner's path",tab_collection:"Collection",
+en:{fx_conchoidal:"Conchoidal fracture (curved, like broken glass), no cleavage planes",fx_hexagonal_prism:"Six-sided prisms ending in a point",fx_rhomb_cleavage:"Breaks into perfect rhombs (slanted boxes)",fx_double_refraction:"A clear crystal doubles the letters seen through it",fx_fluorescent:"May glow under ultraviolet light (UV flashlight)",fx_two_cleavages_90:"Two cleavage planes at nearly right angles (~90°)",fx_twin_lines:"Fine parallel lines (twinning) on shiny faces",fx_elastic_sheets:"Peels into thin sheets that bend and spring back",fx_inelastic_sheets:"Sheets bend but don't spring back",fx_striations:"Faces with fine parallel striations",fx_tarnish:"Tarnishes with iridescent colors (blue, purple, green)",fx_cubic_cleavage:"Breaks into perfect cubes",fx_very_heavy:"Very heavy for its size",fx_earthy_red:"Even when black or silvery, its powder is red",fx_rusty:"Yellow-brown rust stains; forms the iron cap (gossan) over veins",fx_banded:"Curved light and dark green bands when cut",fx_grains_sugar:"Green sugary grains, typical inside basalt",fx_triangular_prism:"Long prisms with a triangular section and lengthwise striations",fx_cleavage_60_120:"Two cleavages at ~60° and ~120°",fx_octahedral_cleavage:"Breaks into octahedra (4 directions)",fx_soapy:"Soapy, greasy feel; a fingernail scratches it easily",fx_pistachio:"Distinctive pistachio-green color",fx_malleable:"Flattens under a hammer without breaking (malleable)",fx_fibers_separate:"Separates into flexible fibers: don't break it or breathe the dust",fx_waxy_green:"Waxy look, green, sometimes mottled like snakeskin",fx_very_hard:"Easily scratches glass and even quartz",fx_garlic_strike:"Gives a garlic smell when struck (arsenic): don't breathe it",fx_resin_cleavage:"Resinous shine with many shiny cleavage faces",fx_with_malachite:"Usually found with green malachite",tx_coarse_crystals:"Large crystals visible to the naked eye",tx_giant_crystals:"Giant crystals, several centimeters long",tx_fine:"Very fine-grained: crystals can't be seen",tx_interlocking:"Interlocking crystals, no layers",tx_glassy:"Shiny natural glass with a sharp curved fracture",tx_vesicular:"Full of gas-bubble holes",tx_floats:"So light it floats on water",tx_sand_grains:"Sand grains that feel like sandpaper",tx_clay:"Very fine and soft; smells like wet earth when you breathe on it",tx_pebbles:"Rounded pebbles glued by natural cement",tx_layers:"Visible layers or beds",tx_fossils:"May contain fossils or shells",tx_slaty:"Splits into thin flat slabs that ring when tapped",tx_shiny_foliation:"Wavy layers with a mica sparkle",tx_banded_gneiss:"Alternating light and dark bands",tx_sugary:"Sugary texture that sparkles when turned",tx_breaks_through:"Breaks through the grains, not around them",cat_min:"Minerals",cat_rock:"Rocks",rock_sub:"Each rock shows its texture, how to test it and which minerals it may hide.",howto:"How to test it",key_signs:"Key signs",confused:"Often confused with",contains:"Minerals it may contain",texture:"Texture",glass_yes:"Scratches glass",glass_no:"Doesn't scratch glass",rk_ore:"Good rock to look for valuable minerals",rock_type:"Type",fb_q:"Did Chamos AI get it right? Teach it",fb_yes:"Yes, it is",fb_no:"No, it was something else",fb_which:"Which one was it?",fb_other:"Other (type it)",fb_how:"How did you confirm it?",fb_src_pruebas:"With the field tests",fb_src_lab:"In a lab",fb_src_user:"By eye",fb_send:"Teach Chamos AI",fb_thanks:"Thanks! Chamos AI has now learned from {n} confirmed cases and will use them in the next analyses.",adjusted:"Percentages also adjusted with your field tests.",fb_fromtests:"Matches your field tests.",free_note:"Free identification with Chamos AI: up to 25 analyses a day, no keys. It is less accurate than a geologist: always confirm with the field tests.",err_limit:"You reached today's free analysis limit. Come back tomorrow or use the field tests.",tagline:"Rock & mineral identifier",lang:"Language",tab_identify:"Identify",tab_tests:"Tests",tab_catalog:"Catalog",tab_learn:"Miner's path",tab_collection:"Collection",
 id_title:"Identify the embedded mineral",id_sub:"Upload photos of the fragment inside the rock. Claude reads color, luster, shape and the host rock, and tells you which tests confirm it.",
 add_photos:"Take or upload photos",photos_hint:"One close-up and one wider shot. Wet the stone to bring out colors and use daylight.",remove:"Remove",
 host_label:"Host rock",host_ph:"E.g. granite, basalt, slate… (if you know)",loc_label:"Place",loc_ph:"Region or country where you found it",notes_label:"Notes",notes_ph:"Size, what happened while drilling, smell, sparks, powder color…",
@@ -337,7 +346,7 @@ c_colorless:"Colorless",c_white:"White",c_gray:"Gray",c_black:"Black",c_brass:"B
 hb_cubic:"Cubes",hb_octahedral:"Octahedra",hb_dodecahedral:"Dodecahedra",hb_prismatic:"Prisms",hb_tabular:"Tablets",hb_platy:"Sheets",hb_rhombohedral:"Rhombohedra",hb_fibrous:"Fibers",hb_botryoidal:"Rounded clusters",hb_granular:"Grains",hb_massive:"Massive",
 f_toxic:"Toxic: don't breathe the dust",f_ore:"Metal ore",f_gem:"Can be a gem",f_valuable:"Valuable",f_foolsgold:"“Fool's gold”",
 o_ign:"Igneous rocks",o_sed:"Sedimentary rocks",o_met:"Metamorphic rocks",o_vein:"Veins",occurs:"Found in",
-cat_title:"Mineral catalog",cat_sub:"Each card shows the typical crystal shape, color range, hardness, luster, streak and where it usually occurs.",search_ph:"Search minerals…",illus_note:"Illustrations of the typical shape, not photographs.",all:"All",
+cat_title:"Mineral catalog",cat_sub:"Each card shows the typical crystal shape, color range, hardness, luster, streak and where it usually occurs.",search_ph:"Search minerals…",illus_note:"Real photos from Wikimedia Commons; the drawing shows the typical crystal shape.",all:"All",
 tones:"Color range",streak_l:"Streak",luster_l:"Luster",habit_l:"Shapes",hard_l:"Hardness",magnetic:"Magnetic",fizzes:"Fizzes in acid",fizz_powder:"Fizzes as powder",
 col_title:"Your collection",col_empty:"No samples saved yet. Identify one and tap “Save to collection”.",col_open:"View result",col_delete:"Delete",col_sure:"Really delete?",
 lv_title:"Miner's path",lv_sub:"Five levels from hobbyist to professional miner. Tick each step once you've mastered it.",progress:"Progress",
@@ -353,7 +362,7 @@ g_disclaimer:"A photo doesn't confirm a mineral. For commercial value or toxic m
 tool_nail:"Fingernail",tool_coin:"Copper coin",tool_knife:"Steel knife",tool_glass:"Glass",tool_plate:"Porcelain",
 ex_summary:"Brass-colored metallic cubes embedded in dark gray slate: most likely pyrite.",ex_why:"Metallic luster, brass color and striated cubic crystals.",ex_t1:"Streak test: greenish black = pyrite; golden yellow = gold.",ex_t2:"Hardness test: the knife doesn't scratch it (pyrite) or does (chalcopyrite).",ex_t3:"Magnet test: it shouldn't attract; if it does, magnetite or pyrrhotite is present."},
 
-pt:{tagline:"Identificador de rochas e minerais",lang:"Idioma",tab_identify:"Identificar",tab_tests:"Testes",tab_catalog:"Catálogo",tab_learn:"Rota do minerador",tab_collection:"Coleção",
+pt:{fx_conchoidal:"Fratura conchoidal (curva, como vidro quebrado), sem clivagem",fx_hexagonal_prism:"Prismas de 6 faces terminados em ponta",fx_rhomb_cleavage:"Parte-se em romboedros perfeitos",fx_double_refraction:"Um cristal transparente duplica as letras vistas através dele",fx_fluorescent:"Pode brilhar sob luz ultravioleta (lanterna UV)",fx_two_cleavages_90:"Dois planos de clivagem quase em ângulo reto (~90°)",fx_twin_lines:"Finas linhas paralelas (maclas) nas faces brilhantes",fx_elastic_sheets:"Separa-se em lâminas finas que dobram e voltam",fx_inelastic_sheets:"Lâminas dobram mas não voltam",fx_striations:"Faces com estrias finas paralelas",fx_tarnish:"Embaça com cores iridescentes (azul, roxo, verde)",fx_cubic_cleavage:"Parte-se em cubos perfeitos",fx_very_heavy:"Muito pesado para o tamanho",fx_earthy_red:"Mesmo preto ou prateado, seu pó é vermelho",fx_rusty:"Manchas de ferrugem amarelo-acastanhadas; forma o chapéu de ferro sobre os veios",fx_banded:"Faixas curvas verde-claras e escuras ao cortar",fx_grains_sugar:"Grãos verdes como açúcar, típico dentro do basalto",fx_triangular_prism:"Prismas longos de seção triangular com estrias ao longo",fx_cleavage_60_120:"Duas clivagens a ~60° e ~120°",fx_octahedral_cleavage:"Parte-se em octaedros (4 direções)",fx_soapy:"Toque de sabão; a unha risca fácil",fx_pistachio:"Cor verde-pistache característica",fx_malleable:"Achata com o martelo sem quebrar (maleável)",fx_fibers_separate:"Separa-se em fibras flexíveis: não quebre nem inale o pó",fx_waxy_green:"Aspecto ceroso, verde, às vezes manchado como pele de cobra",fx_very_hard:"Risca facilmente o vidro e até o quartzo",fx_garlic_strike:"Ao bater solta cheiro de alho (arsênio): não inale",fx_resin_cleavage:"Brilho resinoso com muitas faces de clivagem",fx_with_malachite:"Costuma aparecer junto à malaquita verde",tx_coarse_crystals:"Cristais grandes visíveis a olho nu",tx_giant_crystals:"Cristais gigantes, de vários centímetros",tx_fine:"Grão muito fino: os cristais não se veem",tx_interlocking:"Cristais entrelaçados, sem camadas",tx_glassy:"Vidro natural brilhante com fratura curva e cortante",tx_vesicular:"Cheia de buracos de bolhas de gás",tx_floats:"Tão leve que flutua na água",tx_sand_grains:"Grãos de areia que parecem lixa",tx_clay:"Muito fina e mole; cheira a terra molhada ao bafejar",tx_pebbles:"Seixos arredondados colados por cimento natural",tx_layers:"Camadas ou estratos visíveis",tx_fossils:"Pode ter fósseis ou conchas",tx_slaty:"Parte-se em lajes planas e finas que soam ao bater",tx_shiny_foliation:"Lâminas onduladas com brilho de mica",tx_banded_gneiss:"Faixas alternadas claras e escuras",tx_sugary:"Textura açucarada que cintila ao girar",tx_breaks_through:"Quebra atravessando os grãos, não ao redor",cat_min:"Minerais",cat_rock:"Rochas",rock_sub:"Cada rocha mostra sua textura, como testá-la e que minerais pode esconder.",howto:"Como testar",key_signs:"Sinais-chave",confused:"Confunde-se com",contains:"Minerais que pode conter",texture:"Textura",glass_yes:"Risca o vidro",glass_no:"Não risca o vidro",rk_ore:"Boa rocha para buscar minerais de valor",rock_type:"Tipo",fb_q:"A Chamos IA acertou? Ensine-a",fb_yes:"Sim, é",fb_no:"Não, era outro",fb_which:"Qual era?",fb_other:"Outro (escreva)",fb_how:"Como você confirmou?",fb_src_pruebas:"Com os testes de campo",fb_src_lab:"Num laboratório",fb_src_user:"A olho nu",fb_send:"Ensinar a Chamos IA",fb_thanks:"Obrigado! A Chamos IA já aprendeu com {n} casos confirmados e vai usá-los nas próximas análises.",adjusted:"Porcentagens ajustadas também com seus testes de campo.",fb_fromtests:"Coincide com seus testes de campo.",free_note:"Identificação grátis com a IA do Chamos: até 25 análises por dia, sem chaves. É menos precisa que um geólogo: confirme sempre com os testes de campo.",err_limit:"Você chegou ao limite de análises grátis de hoje. Volte amanhã ou use os testes de campo.",tagline:"Identificador de rochas e minerais",lang:"Idioma",tab_identify:"Identificar",tab_tests:"Testes",tab_catalog:"Catálogo",tab_learn:"Rota do minerador",tab_collection:"Coleção",
 id_title:"Identifique o mineral incrustado",id_sub:"Envie fotos do fragmento dentro da rocha. O Claude analisa cor, brilho, forma e a rocha hospedeira, e diz quais testes o confirmam.",
 add_photos:"Tirar ou enviar fotos",photos_hint:"Uma foto de perto e outra mais ampla. Molhe a pedra para realçar as cores e use luz natural.",remove:"Remover",
 host_label:"Rocha hospedeira",host_ph:"Ex.: granito, basalto, ardósia… (se souber)",loc_label:"Local",loc_ph:"Região ou país onde encontrou",notes_label:"Notas",notes_ph:"Tamanho, o que aconteceu ao perfurar, cheiro, faíscas, cor do pó…",
@@ -380,7 +389,7 @@ c_colorless:"Incolor",c_white:"Branco",c_gray:"Cinza",c_black:"Preto",c_brass:"L
 hb_cubic:"Cubos",hb_octahedral:"Octaedros",hb_dodecahedral:"Dodecaedros",hb_prismatic:"Prismas",hb_tabular:"Tabular",hb_platy:"Lâminas",hb_rhombohedral:"Romboedros",hb_fibrous:"Fibras",hb_botryoidal:"Cachos arredondados",hb_granular:"Grãos",hb_massive:"Maciço",
 f_toxic:"Tóxico: não inale o pó",f_ore:"Minério metálico",f_gem:"Pode ser gema",f_valuable:"Valioso",f_foolsgold:"«Ouro de tolo»",
 o_ign:"Rochas ígneas",o_sed:"Rochas sedimentares",o_met:"Rochas metamórficas",o_vein:"Veios",occurs:"Onde aparece",
-cat_title:"Catálogo de minerais",cat_sub:"Cada ficha mostra a forma típica do cristal, as tonalidades, dureza, brilho, traço e onde costuma aparecer.",search_ph:"Buscar mineral…",illus_note:"Ilustrações da forma típica, não fotografias.",all:"Todos",
+cat_title:"Catálogo de minerais",cat_sub:"Cada ficha mostra a forma típica do cristal, as tonalidades, dureza, brilho, traço e onde costuma aparecer.",search_ph:"Buscar mineral…",illus_note:"Fotos reais do Wikimedia Commons; o desenho mostra a forma típica do cristal.",all:"Todos",
 tones:"Tonalidades",streak_l:"Traço",luster_l:"Brilho",habit_l:"Formas",hard_l:"Dureza",magnetic:"Magnético",fizzes:"Efervesce com ácido",fizz_powder:"Efervesce em pó",
 col_title:"Sua coleção",col_empty:"Nenhuma amostra salva ainda. Identifique uma e toque em «Salvar na coleção».",col_open:"Ver resultado",col_delete:"Apagar",col_sure:"Apagar mesmo?",
 lv_title:"Rota do minerador",lv_sub:"Cinco níveis para ir de amador a minerador profissional. Marque cada passo quando dominá-lo.",progress:"Progresso",
@@ -396,7 +405,7 @@ g_disclaimer:"Uma foto não confirma um mineral. Para valor comercial ou minerai
 tool_nail:"Unha",tool_coin:"Moeda de cobre",tool_knife:"Canivete de aço",tool_glass:"Vidro",tool_plate:"Porcelana",
 ex_summary:"Cubos metálicos cor de latão incrustados numa ardósia cinza-escura: muito provavelmente pirita.",ex_why:"Brilho metálico, cor de latão e cristais cúbicos estriados.",ex_t1:"Teste do traço: preto esverdeado = pirita; amarelo dourado = ouro.",ex_t2:"Teste de dureza: o canivete não risca (pirita) ou risca (calcopirita).",ex_t3:"Teste do ímã: não deve atrair; se atrair, há magnetita ou pirrotita."},
 
-fr:{tagline:"Identificateur de roches et minéraux",lang:"Langue",tab_identify:"Identifier",tab_tests:"Tests",tab_catalog:"Catalogue",tab_learn:"Parcours du mineur",tab_collection:"Collection",
+fr:{fx_conchoidal:"Cassure conchoïdale (courbe, comme du verre brisé), sans clivage",fx_hexagonal_prism:"Prismes à 6 faces terminés en pointe",fx_rhomb_cleavage:"Se brise en rhomboèdres parfaits",fx_double_refraction:"Un cristal transparent dédouble les lettres vues à travers",fx_fluorescent:"Peut briller sous lumière ultraviolette (lampe UV)",fx_two_cleavages_90:"Deux plans de clivage presque à angle droit (~90°)",fx_twin_lines:"Fines stries parallèles (macles) sur les faces brillantes",fx_elastic_sheets:"Se sépare en feuillets fins qui plient et reviennent",fx_inelastic_sheets:"Les feuillets plient mais ne reviennent pas",fx_striations:"Faces avec de fines stries parallèles",fx_tarnish:"Se ternit en couleurs irisées (bleu, violet, vert)",fx_cubic_cleavage:"Se brise en cubes parfaits",fx_very_heavy:"Très lourd pour sa taille",fx_earthy_red:"Même noir ou argenté, sa poudre est rouge",fx_rusty:"Taches de rouille jaune-brun ; forme le chapeau de fer sur les filons",fx_banded:"Bandes courbes vert clair et foncé à la coupe",fx_grains_sugar:"Grains verts comme du sucre, typiques dans le basalte",fx_triangular_prism:"Longs prismes à section triangulaire striés en longueur",fx_cleavage_60_120:"Deux clivages à ~60° et ~120°",fx_octahedral_cleavage:"Se brise en octaèdres (4 directions)",fx_soapy:"Toucher savonneux ; l'ongle le raye facilement",fx_pistachio:"Couleur vert pistache caractéristique",fx_malleable:"S'aplatit sous le marteau sans casser (malléable)",fx_fibers_separate:"Se sépare en fibres souples : ne le cassez pas, ne respirez pas la poussière",fx_waxy_green:"Aspect cireux, vert, parfois tacheté comme une peau de serpent",fx_very_hard:"Raye facilement le verre et même le quartz",fx_garlic_strike:"Dégage une odeur d'ail quand on le frappe (arsenic) : ne pas respirer",fx_resin_cleavage:"Éclat résineux avec de nombreuses faces de clivage",fx_with_malachite:"Souvent accompagnée de malachite verte",tx_coarse_crystals:"Gros cristaux visibles à l'œil nu",tx_giant_crystals:"Cristaux géants de plusieurs centimètres",tx_fine:"Grain très fin : cristaux invisibles",tx_interlocking:"Cristaux imbriqués, sans couches",tx_glassy:"Verre naturel brillant à cassure courbe et coupante",tx_vesicular:"Pleine de trous de bulles de gaz",tx_floats:"Si légère qu'elle flotte sur l'eau",tx_sand_grains:"Grains de sable rugueux comme du papier de verre",tx_clay:"Très fine et tendre ; sent la terre mouillée quand on souffle dessus",tx_pebbles:"Galets arrondis collés par un ciment naturel",tx_layers:"Couches ou strates visibles",tx_fossils:"Peut contenir des fossiles ou coquillages",tx_slaty:"Se débite en plaques fines qui sonnent quand on les tape",tx_shiny_foliation:"Feuillets ondulés à l'éclat de mica",tx_banded_gneiss:"Bandes claires et sombres alternées",tx_sugary:"Texture saccharoïde qui scintille quand on la tourne",tx_breaks_through:"Se casse à travers les grains, pas autour",cat_min:"Minéraux",cat_rock:"Roches",rock_sub:"Chaque roche montre sa texture, comment la tester et quels minéraux elle peut cacher.",howto:"Comment le tester",key_signs:"Signes clés",confused:"Se confond avec",contains:"Minéraux qu'elle peut contenir",texture:"Texture",glass_yes:"Raye le verre",glass_no:"Ne raye pas le verre",rk_ore:"Bonne roche pour chercher des minéraux de valeur",rock_type:"Type",fb_q:"Chamos IA a-t-elle vu juste ? Apprenez-lui",fb_yes:"Oui, c'est",fb_no:"Non, c'était autre chose",fb_which:"Lequel était-ce ?",fb_other:"Autre (écrivez-le)",fb_how:"Comment l'avez-vous confirmé ?",fb_src_pruebas:"Avec les tests de terrain",fb_src_lab:"En laboratoire",fb_src_user:"À l'œil nu",fb_send:"Apprendre à Chamos IA",fb_thanks:"Merci ! Chamos IA a appris de {n} cas confirmés et les utilisera dans les prochaines analyses.",adjusted:"Pourcentages ajustés aussi avec vos tests de terrain.",fb_fromtests:"Correspond à vos tests de terrain.",free_note:"Identification gratuite avec l'IA de Chamos : jusqu'à 25 analyses par jour, sans clé. Elle est moins précise qu'un géologue : confirmez toujours avec les tests de terrain.",err_limit:"Vous avez atteint la limite d'analyses gratuites du jour. Revenez demain ou utilisez les tests de terrain.",tagline:"Identificateur de roches et minéraux",lang:"Langue",tab_identify:"Identifier",tab_tests:"Tests",tab_catalog:"Catalogue",tab_learn:"Parcours du mineur",tab_collection:"Collection",
 id_title:"Identifiez le minéral inclus",id_sub:"Envoyez des photos du fragment dans la roche. Claude analyse couleur, éclat, forme et roche encaissante, et vous dit quels tests le confirment.",
 add_photos:"Prendre ou envoyer des photos",photos_hint:"Une photo rapprochée et une plus large. Mouillez la pierre pour faire ressortir les couleurs et utilisez la lumière du jour.",remove:"Retirer",
 host_label:"Roche encaissante",host_ph:"Ex. : granite, basalte, ardoise… (si vous savez)",loc_label:"Lieu",loc_ph:"Région ou pays de la trouvaille",notes_label:"Notes",notes_ph:"Taille, ce qui s'est passé au perçage, odeur, étincelles, couleur de la poudre…",
@@ -423,7 +432,7 @@ c_colorless:"Incolore",c_white:"Blanc",c_gray:"Gris",c_black:"Noir",c_brass:"Lai
 hb_cubic:"Cubes",hb_octahedral:"Octaèdres",hb_dodecahedral:"Dodécaèdres",hb_prismatic:"Prismes",hb_tabular:"Tablettes",hb_platy:"Feuillets",hb_rhombohedral:"Rhomboèdres",hb_fibrous:"Fibres",hb_botryoidal:"Grappes arrondies",hb_granular:"Grains",hb_massive:"Massif",
 f_toxic:"Toxique : ne respirez pas la poussière",f_ore:"Minerai métallique",f_gem:"Peut être une gemme",f_valuable:"Précieux",f_foolsgold:"« Or des fous »",
 o_ign:"Roches ignées",o_sed:"Roches sédimentaires",o_met:"Roches métamorphiques",o_vein:"Filons",occurs:"Où on le trouve",
-cat_title:"Catalogue des minéraux",cat_sub:"Chaque fiche montre la forme typique du cristal, les teintes, la dureté, l'éclat, le trait et où on le trouve.",search_ph:"Rechercher un minéral…",illus_note:"Illustrations de la forme typique, pas des photos.",all:"Tous",
+cat_title:"Catalogue des minéraux",cat_sub:"Chaque fiche montre la forme typique du cristal, les teintes, la dureté, l'éclat, le trait et où on le trouve.",search_ph:"Rechercher un minéral…",illus_note:"Photos réelles de Wikimedia Commons ; le dessin montre la forme typique du cristal.",all:"Tous",
 tones:"Teintes",streak_l:"Trait",luster_l:"Éclat",habit_l:"Formes",hard_l:"Dureté",magnetic:"Magnétique",fizzes:"Effervescent à l'acide",fizz_powder:"Effervescent en poudre",
 col_title:"Votre collection",col_empty:"Aucun échantillon enregistré. Identifiez-en un et touchez « Ajouter à la collection ».",col_open:"Voir le résultat",col_delete:"Supprimer",col_sure:"Vraiment supprimer ?",
 lv_title:"Parcours du mineur",lv_sub:"Cinq niveaux pour passer d'amateur à mineur professionnel. Cochez chaque étape une fois maîtrisée.",progress:"Progression",
@@ -439,7 +448,7 @@ g_disclaimer:"Une photo ne confirme pas un minéral. Pour la valeur commerciale 
 tool_nail:"Ongle",tool_coin:"Pièce en cuivre",tool_knife:"Couteau en acier",tool_glass:"Verre",tool_plate:"Porcelaine",
 ex_summary:"Cubes métalliques couleur laiton inclus dans une ardoise gris foncé : très probablement de la pyrite.",ex_why:"Éclat métallique, couleur laiton et cristaux cubiques striés.",ex_t1:"Test du trait : noir verdâtre = pyrite ; jaune doré = or.",ex_t2:"Test de dureté : le couteau ne la raye pas (pyrite) ou la raye (chalcopyrite).",ex_t3:"Test de l'aimant : il ne doit pas attirer ; sinon, magnétite ou pyrrhotite."},
 
-de:{tagline:"Gesteins- und Mineralbestimmung",lang:"Sprache",tab_identify:"Bestimmen",tab_tests:"Tests",tab_catalog:"Katalog",tab_learn:"Weg zum Bergmann",tab_collection:"Sammlung",
+de:{fx_conchoidal:"Muscheliger Bruch (gebogen wie zerbrochenes Glas), keine Spaltbarkeit",fx_hexagonal_prism:"Sechsseitige Prismen mit Spitze",fx_rhomb_cleavage:"Spaltet in perfekte Rhomboeder",fx_double_refraction:"Ein klarer Kristall verdoppelt Buchstaben darunter",fx_fluorescent:"Kann unter UV-Licht leuchten (UV-Taschenlampe)",fx_two_cleavages_90:"Zwei Spaltflächen fast im rechten Winkel (~90°)",fx_twin_lines:"Feine parallele Linien (Zwillinge) auf glänzenden Flächen",fx_elastic_sheets:"Löst sich in dünne Blättchen, die sich biegen und zurückfedern",fx_inelastic_sheets:"Blättchen biegen sich, federn aber nicht zurück",fx_striations:"Flächen mit feiner paralleler Streifung",fx_tarnish:"Läuft bunt an (blau, violett, grün)",fx_cubic_cleavage:"Spaltet in perfekte Würfel",fx_very_heavy:"Sehr schwer für seine Größe",fx_earthy_red:"Auch wenn schwarz oder silbrig, ist sein Pulver rot",fx_rusty:"Gelbbraune Rostflecken; bildet den Eisernen Hut über Gängen",fx_banded:"Gebogene hell- und dunkelgrüne Bänder im Anschnitt",fx_grains_sugar:"Grüne zuckerartige Körner, typisch in Basalt",fx_triangular_prism:"Lange Prismen mit dreieckigem Querschnitt und Längsstreifen",fx_cleavage_60_120:"Zwei Spaltbarkeiten bei ~60° und ~120°",fx_octahedral_cleavage:"Spaltet in Oktaeder (4 Richtungen)",fx_soapy:"Fühlt sich seifig an; der Fingernagel ritzt leicht",fx_pistachio:"Typisches Pistaziengrün",fx_malleable:"Lässt sich hämmern, ohne zu brechen (dehnbar)",fx_fibers_separate:"Zerfällt in biegsame Fasern: nicht brechen, Staub nicht einatmen",fx_waxy_green:"Wachsartig, grün, oft gefleckt wie Schlangenhaut",fx_very_hard:"Ritzt leicht Glas und sogar Quarz",fx_garlic_strike:"Riecht beim Anschlagen nach Knoblauch (Arsen): nicht einatmen",fx_resin_cleavage:"Harzglanz mit vielen glänzenden Spaltflächen",fx_with_malachite:"Meist zusammen mit grünem Malachit",tx_coarse_crystals:"Große, mit bloßem Auge sichtbare Kristalle",tx_giant_crystals:"Riesenkristalle, mehrere Zentimeter groß",tx_fine:"Sehr feinkörnig: Kristalle nicht sichtbar",tx_interlocking:"Verzahnte Kristalle, keine Schichten",tx_glassy:"Glänzendes Naturglas mit scharfem, muscheligem Bruch",tx_vesicular:"Voller Gasblasenlöcher",tx_floats:"So leicht, dass sie auf Wasser schwimmt",tx_sand_grains:"Sandkörner, fühlt sich wie Schleifpapier an",tx_clay:"Sehr fein und weich; riecht angehaucht nach nasser Erde",tx_pebbles:"Gerundete Kiesel, natürlich verkittet",tx_layers:"Sichtbare Schichten",tx_fossils:"Kann Fossilien oder Muscheln enthalten",tx_slaty:"Spaltet in dünne, ebene Platten, die beim Klopfen klingen",tx_shiny_foliation:"Wellige Lagen mit Glimmerglanz",tx_banded_gneiss:"Abwechselnd helle und dunkle Bänder",tx_sugary:"Zuckerkörnige Textur, die beim Drehen glitzert",tx_breaks_through:"Bricht durch die Körner, nicht um sie herum",cat_min:"Minerale",cat_rock:"Gesteine",rock_sub:"Jedes Gestein zeigt seine Textur, wie man es prüft und welche Minerale es enthalten kann.",howto:"So prüfst du es",key_signs:"Erkennungsmerkmale",confused:"Verwechselbar mit",contains:"Mögliche Minerale",texture:"Textur",glass_yes:"Ritzt Glas",glass_no:"Ritzt Glas nicht",rk_ore:"Gutes Gestein für die Suche nach Wertmineralen",rock_type:"Typ",fb_q:"Lag die Chamos-KI richtig? Bring es ihr bei",fb_yes:"Ja, es ist",fb_no:"Nein, es war etwas anderes",fb_which:"Was war es?",fb_other:"Anderes (eintippen)",fb_how:"Wie hast du es bestätigt?",fb_src_pruebas:"Mit den Feldtests",fb_src_lab:"Im Labor",fb_src_user:"Mit bloßem Auge",fb_send:"Der Chamos-KI beibringen",fb_thanks:"Danke! Die Chamos-KI hat aus {n} bestätigten Fällen gelernt und nutzt sie bei den nächsten Analysen.",adjusted:"Prozente zusätzlich mit deinen Feldtests angepasst.",fb_fromtests:"Passt zu deinen Feldtests.",free_note:"Kostenlose Bestimmung mit der Chamos-KI: bis zu 25 Analysen pro Tag, ohne Schlüssel. Sie ist ungenauer als ein Geologe: Bestätige immer mit den Feldtests.",err_limit:"Du hast das heutige Limit kostenloser Analysen erreicht. Komm morgen wieder oder nutze die Feldtests.",tagline:"Gesteins- und Mineralbestimmung",lang:"Sprache",tab_identify:"Bestimmen",tab_tests:"Tests",tab_catalog:"Katalog",tab_learn:"Weg zum Bergmann",tab_collection:"Sammlung",
 id_title:"Bestimme das eingeschlossene Mineral",id_sub:"Lade Fotos des Fragments im Gestein hoch. Claude wertet Farbe, Glanz, Form und Wirtsgestein aus und sagt dir, welche Tests es bestätigen.",
 add_photos:"Fotos aufnehmen oder hochladen",photos_hint:"Ein Nahfoto und ein weiteres mit mehr Umgebung. Mach den Stein nass, damit die Farben hervortreten, und nutze Tageslicht.",remove:"Entfernen",
 host_label:"Wirtsgestein",host_ph:"z. B. Granit, Basalt, Schiefer… (falls bekannt)",loc_label:"Fundort",loc_ph:"Region oder Land des Fundes",notes_label:"Notizen",notes_ph:"Größe, was beim Bohren passierte, Geruch, Funken, Farbe des Pulvers…",
@@ -466,7 +475,7 @@ c_colorless:"Farblos",c_white:"Weiß",c_gray:"Grau",c_black:"Schwarz",c_brass:"M
 hb_cubic:"Würfel",hb_octahedral:"Oktaeder",hb_dodecahedral:"Dodekaeder",hb_prismatic:"Prismen",hb_tabular:"Tafeln",hb_platy:"Blättchen",hb_rhombohedral:"Rhomboeder",hb_fibrous:"Fasern",hb_botryoidal:"Traubig",hb_granular:"Körnig",hb_massive:"Derb",
 f_toxic:"Giftig: Staub nicht einatmen",f_ore:"Metallerz",f_gem:"Kann Edelstein sein",f_valuable:"Wertvoll",f_foolsgold:"„Katzengold“",
 o_ign:"Magmatische Gesteine",o_sed:"Sedimentgesteine",o_met:"Metamorphe Gesteine",o_vein:"Gänge",occurs:"Vorkommen",
-cat_title:"Mineralkatalog",cat_sub:"Jede Karte zeigt typische Kristallform, Farbspektrum, Härte, Glanz, Strich und typisches Vorkommen.",search_ph:"Mineral suchen…",illus_note:"Illustrationen der typischen Form, keine Fotos.",all:"Alle",
+cat_title:"Mineralkatalog",cat_sub:"Jede Karte zeigt typische Kristallform, Farbspektrum, Härte, Glanz, Strich und typisches Vorkommen.",search_ph:"Mineral suchen…",illus_note:"Echte Fotos von Wikimedia Commons; die Zeichnung zeigt die typische Kristallform.",all:"Alle",
 tones:"Farbtöne",streak_l:"Strich",luster_l:"Glanz",habit_l:"Formen",hard_l:"Härte",magnetic:"Magnetisch",fizzes:"Braust mit Säure",fizz_powder:"Braust als Pulver",
 col_title:"Deine Sammlung",col_empty:"Noch keine Proben gespeichert. Bestimme eine und tippe auf „In Sammlung speichern“.",col_open:"Ergebnis ansehen",col_delete:"Löschen",col_sure:"Wirklich löschen?",
 lv_title:"Weg zum Bergmann",lv_sub:"Fünf Stufen vom Hobbysammler zum professionellen Bergmann. Hake jeden Schritt ab, sobald du ihn beherrschst.",progress:"Fortschritt",
@@ -482,7 +491,7 @@ g_disclaimer:"Ein Foto bestätigt kein Mineral. Für den Handelswert oder giftig
 tool_nail:"Fingernagel",tool_coin:"Kupfermünze",tool_knife:"Stahlmesser",tool_glass:"Glas",tool_plate:"Porzellan",
 ex_summary:"Messingfarbene metallische Würfel in dunkelgrauem Tonschiefer: sehr wahrscheinlich Pyrit.",ex_why:"Metallglanz, Messingfarbe und gestreifte Würfelkristalle.",ex_t1:"Strichtest: grünlich schwarz = Pyrit; goldgelb = Gold.",ex_t2:"Härtetest: Das Messer ritzt nicht (Pyrit) oder ritzt (Chalkopyrit).",ex_t3:"Magnettest: Er sollte nicht anziehen; sonst ist Magnetit oder Pyrrhotin dabei."},
 
-it:{tagline:"Identificatore di rocce e minerali",lang:"Lingua",tab_identify:"Identifica",tab_tests:"Prove",tab_catalog:"Catalogo",tab_learn:"Percorso del minatore",tab_collection:"Collezione",
+it:{fx_conchoidal:"Frattura concoide (curva, come vetro rotto), senza sfaldatura",fx_hexagonal_prism:"Prismi a 6 facce che terminano a punta",fx_rhomb_cleavage:"Si rompe in romboedri perfetti",fx_double_refraction:"Un cristallo trasparente sdoppia le lettere viste attraverso",fx_fluorescent:"Può brillare alla luce ultravioletta (torcia UV)",fx_two_cleavages_90:"Due piani di sfaldatura quasi ad angolo retto (~90°)",fx_twin_lines:"Sottili linee parallele (geminati) sulle facce lucide",fx_elastic_sheets:"Si separa in lamine sottili che si piegano e tornano",fx_inelastic_sheets:"Le lamine si piegano ma non tornano",fx_striations:"Facce con sottili striature parallele",fx_tarnish:"Si ossida con colori iridescenti (blu, viola, verde)",fx_cubic_cleavage:"Si rompe in cubi perfetti",fx_very_heavy:"Molto pesante per la sua dimensione",fx_earthy_red:"Anche se nero o argentato, la sua polvere è rossa",fx_rusty:"Macchie di ruggine giallo-bruna; forma il cappellaccio sopra le vene",fx_banded:"Bande curve verde chiaro e scuro al taglio",fx_grains_sugar:"Granuli verdi come zucchero, tipici nel basalto",fx_triangular_prism:"Lunghi prismi a sezione triangolare con striature longitudinali",fx_cleavage_60_120:"Due sfaldature a ~60° e ~120°",fx_octahedral_cleavage:"Si rompe in ottaedri (4 direzioni)",fx_soapy:"Al tatto saponoso; l'unghia lo graffia facilmente",fx_pistachio:"Caratteristico colore verde pistacchio",fx_malleable:"Si appiattisce col martello senza rompersi (malleabile)",fx_fibers_separate:"Si separa in fibre flessibili: non romperlo né respirare la polvere",fx_waxy_green:"Aspetto ceroso, verde, a volte maculato come pelle di serpente",fx_very_hard:"Graffia facilmente il vetro e perfino il quarzo",fx_garlic_strike:"Colpito emana odore d'aglio (arsenico): non respirarlo",fx_resin_cleavage:"Lucentezza resinosa con molte facce di sfaldatura",fx_with_malachite:"Di solito insieme alla malachite verde",tx_coarse_crystals:"Cristalli grandi visibili a occhio nudo",tx_giant_crystals:"Cristalli giganti, di diversi centimetri",tx_fine:"Grana finissima: i cristalli non si vedono",tx_interlocking:"Cristalli incastrati, senza strati",tx_glassy:"Vetro naturale lucido con frattura curva e tagliente",tx_vesicular:"Piena di fori di bolle di gas",tx_floats:"Così leggera che galleggia sull'acqua",tx_sand_grains:"Granelli di sabbia ruvidi come carta vetrata",tx_clay:"Finissima e tenera; odora di terra bagnata se ci alliti sopra",tx_pebbles:"Ciottoli arrotondati incollati da cemento naturale",tx_layers:"Strati visibili",tx_fossils:"Può contenere fossili o conchiglie",tx_slaty:"Si divide in lastre sottili che suonano se battute",tx_shiny_foliation:"Lamine ondulate con luccichio di mica",tx_banded_gneiss:"Bande alternate chiare e scure",tx_sugary:"Tessitura saccaroide che scintilla girandola",tx_breaks_through:"Si rompe attraverso i granuli, non intorno",cat_min:"Minerali",cat_rock:"Rocce",rock_sub:"Ogni roccia mostra la sua tessitura, come provarla e quali minerali può nascondere.",howto:"Come provarlo",key_signs:"Segni chiave",confused:"Si confonde con",contains:"Minerali che può contenere",texture:"Tessitura",glass_yes:"Graffia il vetro",glass_no:"Non graffia il vetro",rk_ore:"Buona roccia per cercare minerali di valore",rock_type:"Tipo",fb_q:"Chamos IA ha indovinato? Insegnale",fb_yes:"Sì, è",fb_no:"No, era un altro",fb_which:"Quale era?",fb_other:"Altro (scrivilo)",fb_how:"Come l'hai confermato?",fb_src_pruebas:"Con le prove sul campo",fb_src_lab:"In laboratorio",fb_src_user:"A occhio",fb_send:"Insegna a Chamos IA",fb_thanks:"Grazie! Chamos IA ha imparato da {n} casi confermati e li userà nelle prossime analisi.",adjusted:"Percentuali regolate anche con le tue prove sul campo.",fb_fromtests:"Corrisponde alle tue prove sul campo.",free_note:"Identificazione gratuita con l'IA di Chamos: fino a 25 analisi al giorno, senza chiavi. È meno precisa di un geologo: conferma sempre con le prove sul campo.",err_limit:"Hai raggiunto il limite di analisi gratuite di oggi. Torna domani o usa le prove sul campo.",tagline:"Identificatore di rocce e minerali",lang:"Lingua",tab_identify:"Identifica",tab_tests:"Prove",tab_catalog:"Catalogo",tab_learn:"Percorso del minatore",tab_collection:"Collezione",
 id_title:"Identifica il minerale incluso",id_sub:"Carica foto del frammento dentro la roccia. Claude analizza colore, lucentezza, forma e roccia ospite, e ti dice quali prove lo confermano.",
 add_photos:"Scatta o carica foto",photos_hint:"Una foto ravvicinata e una più ampia. Bagna la pietra per far risaltare i colori e usa la luce naturale.",remove:"Rimuovi",
 host_label:"Roccia ospite",host_ph:"Es.: granito, basalto, ardesia… (se lo sai)",loc_label:"Luogo",loc_ph:"Regione o paese del ritrovamento",notes_label:"Note",notes_ph:"Dimensioni, cosa è successo trapanando, odore, scintille, colore della polvere…",
@@ -509,7 +518,7 @@ c_colorless:"Incolore",c_white:"Bianco",c_gray:"Grigio",c_black:"Nero",c_brass:"
 hb_cubic:"Cubi",hb_octahedral:"Ottaedri",hb_dodecahedral:"Dodecaedri",hb_prismatic:"Prismi",hb_tabular:"Tabulare",hb_platy:"Lamine",hb_rhombohedral:"Romboedri",hb_fibrous:"Fibre",hb_botryoidal:"Grappoli arrotondati",hb_granular:"Granuli",hb_massive:"Massivo",
 f_toxic:"Tossico: non respirare la polvere",f_ore:"Minerale metallifero",f_gem:"Può essere gemma",f_valuable:"Prezioso",f_foolsgold:"«Oro degli stolti»",
 o_ign:"Rocce ignee",o_sed:"Rocce sedimentarie",o_met:"Rocce metamorfiche",o_vein:"Vene",occurs:"Dove si trova",
-cat_title:"Catalogo dei minerali",cat_sub:"Ogni scheda mostra la forma tipica del cristallo, le tonalità, durezza, lucentezza, striscia e dove si trova di solito.",search_ph:"Cerca minerale…",illus_note:"Illustrazioni della forma tipica, non fotografie.",all:"Tutti",
+cat_title:"Catalogo dei minerali",cat_sub:"Ogni scheda mostra la forma tipica del cristallo, le tonalità, durezza, lucentezza, striscia e dove si trova di solito.",search_ph:"Cerca minerale…",illus_note:"Foto reali da Wikimedia Commons; il disegno mostra la forma tipica del cristallo.",all:"Tutti",
 tones:"Tonalità",streak_l:"Striscia",luster_l:"Lucentezza",habit_l:"Forme",hard_l:"Durezza",magnetic:"Magnetico",fizzes:"Effervesce con acido",fizz_powder:"Effervesce in polvere",
 col_title:"La tua collezione",col_empty:"Nessun campione salvato. Identificane uno e tocca «Salva nella collezione».",col_open:"Vedi risultato",col_delete:"Elimina",col_sure:"Eliminare davvero?",
 lv_title:"Percorso del minatore",lv_sub:"Cinque livelli per passare da appassionato a minatore professionista. Spunta ogni passo quando lo padroneggi.",progress:"Progresso",
@@ -633,20 +642,22 @@ function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.sl
 window.addEventListener("hashchange",()=>{route();window.scrollTo(0,0)});
 
 /* ---------------- AI layer ---------------- */
+const WORKER="https://chamos-push.siervodeyhwh57.workers.dev";
 const AI={mode:"pending",sample:null,images:true,maxImages:4};
 async function initAI(){
   if(window.claude&&typeof window.claude.use==="function"){
     try{const s=await window.claude.use("sample");if(s){AI.mode="claude";AI.sample=s;try{const lim=await s.limits();AI.images=!!lim.images;AI.maxImages=lim.images?lim.images.maxCount:0}catch(e){AI.images=false}}else AI.mode="none"}catch(e){AI.mode="none"}
-  }else{AI.mode="key"}
+  }else{AI.mode="free";AI.images=true;AI.maxImages=2}
   updateAIState();
 }
 function updateAIState(){
-  const kb=document.getElementById("keyBox");kb.hidden=AI.mode!=="key";
+  const kb=document.getElementById("keyBox");kb.hidden=AI.mode!=="key";document.getElementById("freeBox").hidden=AI.mode!=="free";
   if(AI.mode==="key"){const k=store.get("apikey","");document.getElementById("apiKey").value=k||"";}
   const btn=document.getElementById("analyzeBtn");btn.disabled=AI.mode==="none"||AI.mode==="pending"||(AI.mode==="claude"&&!AI.images);
   const msg=document.getElementById("idMsg");
   if(AI.mode==="none"||(AI.mode==="claude"&&!AI.images)){msg.hidden=false;msg.className="note";msg.textContent=t("ai_off")}
   else if(msg.dataset.kind!=="err"){msg.hidden=true}
+  if(AI.mode==="free"){document.getElementById("deep").closest("label").hidden=true}
   document.getElementById("testCount").textContent=countTests()?"("+countTests()+")":"";
 }
 function imgToB64(file,max){return new Promise((res,rej)=>{const url=URL.createObjectURL(file);const im=new Image();im.onload=()=>{const s=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL("image/jpeg",.85).split(",")[1])};im.onerror=()=>{URL.revokeObjectURL(url);rej({code:"image_rejected"})};im.src=url})}
@@ -654,6 +665,20 @@ async function ask(turnsIn,{images=null,deep=false,signal=null,onText=null}={}){
   if(AI.mode==="claude"){
     const r=await AI.sample(turnsIn,{images:images&&images.length?images:undefined,modelTier:deep?"complex":"default",signal,onText:onText?(u=>onText(u.text)):undefined,cache:false});
     return r.text;
+  }
+  if(AI.mode==="free"){
+    if(!navigator.onLine)throw{code:"offline"};
+    const body={};
+    if(images&&images.length){body.prompt=turnsIn[turnsIn.length-1].content;body.pruebas=testsForPrompt();body.region=document.getElementById("locIn").value.trim().slice(0,80);body.imagenes=[];for(const f of images.slice(0,2))body.imagenes.push(await imgToB64(f,1024))}
+    else{body.prompt="You are an expert mineralogist and field geologist. Context of the earlier identification:\n"+turnsIn[0].content.slice(0,5000);body.mensajes=turnsIn.slice(1).map(x=>({rol:x.role,texto:x.content}))}
+    let resp;
+    try{resp=await fetch(WORKER+"/rocas",{method:"POST",signal,headers:{"content-type":"text/plain"},body:JSON.stringify(body)})}
+    catch(e){if(e&&e.name==="AbortError")throw{code:"cancelled"};throw{code:"offline"}}
+    if(resp.status===429)throw{code:"limit"};
+    if(resp.status===413)throw{code:"image_rejected"};
+    if(!resp.ok)throw{code:"upstream_error"};
+    const data=await resp.json();const text=String(data.texto||"");if(!text)throw{code:"empty_completion"};
+    if(onText)onText(text);return text;
   }
   if(AI.mode==="key"){
     const key=store.get("apikey","");if(!key)throw{code:"no_key"};
@@ -674,7 +699,7 @@ async function ask(turnsIn,{images=null,deep=false,signal=null,onText=null}={}){
   }
   throw{code:"not_granted"};
 }
-function errText(e){const c=e&&e.code;return({not_granted:t("err_not_granted"),sampling_disabled:t("err_not_granted"),rate_limited:t("err_rate"),image_rejected:t("err_image"),images_unavailable:t("ai_off"),refused:t("err_refused"),invalid_json:t("err_json"),empty_completion:t("err_json"),no_key:t("err_key"),offline:t("err_offline")})[c]||t("err_generic")}
+function errText(e){const c=e&&e.code;return({not_granted:t("err_not_granted"),sampling_disabled:t("err_not_granted"),rate_limited:t("err_rate"),image_rejected:t("err_image"),images_unavailable:t("ai_off"),refused:t("err_refused"),invalid_json:t("err_json"),empty_completion:t("err_json"),no_key:t("err_key"),limit:t("err_limit"),offline:t("err_offline")})[c]||t("err_generic")}
 function parseJSON(txt){try{return JSON.parse(txt)}catch(e){}const m=txt.match(/```(?:json)?\s*([\s\S]*?)```/);if(m){try{return JSON.parse(m[1])}catch(e){}}const a=txt.indexOf("{"),b=txt.lastIndexOf("}");if(a>=0&&b>a){try{return JSON.parse(txt.slice(a,b+1))}catch(e){}}throw{code:"invalid_json"}}
 
 /* ---------------- tests ---------------- */
@@ -715,8 +740,10 @@ function scoreMin(m){let s=0,n=0;
   if(T.density){n++;const d=m.sg<3?"light":m.sg<=5?"medium":"heavy";if(d===T.density)s++;else if(Math.abs(["light","medium","heavy"].indexOf(d)-["light","medium","heavy"].indexOf(T.density))===1&&(Math.abs(m.sg-3)<.3||Math.abs(m.sg-5)<.4))s+=.5}
   if(T.smell){n++;if((m.smell||"none")===T.smell)s++}
   return n?s/n:0}
+const foto=id=>{const f=window.FOTOS&&window.FOTOS[id];return f&&f.src?f:null};
+function fotoEl(m){const f=foto(m.id);if(!f)return null;const fig=h("figure",{class:"foto"},h("img",{src:f.src,alt:nm(m),loading:"lazy",onerror:e=>{fig.remove()}}));if(f.credito)fig.append(h("figcaption",null,h("a",{href:f.credito,target:"_blank",rel:"noopener",text:"Foto: Wikimedia Commons"})));return fig}
 function minCard(m,score){
-  const c=h("div",{class:"panel card"});
+  const c=h("div",{class:"panel card"});const fe=fotoEl(m);if(fe)c.append(fe);
   c.append(h("div",{class:"hd"},svgEl(m),h("div",null,h("div",{class:"nm",text:nm(m)}),h("div",{class:"fx",text:m.fx}),score!=null?h("div",{class:"score",text:Math.round(score*100)+"% "+t("match")}):null)));
   c.append(h("div",null,h("div",{class:"row",style:"justify-content:space-between;font-size:.82rem"},h("span",{class:"muted",text:t("hard_l")+" (Mohs)"}),h("span",{class:"mono",text:hardTxt(m)})),mohsRuler(m.h[0],m.h[1])));
   const tones=h("div",{class:"chips"});m.co.forEach(k=>tones.append(h("span",{class:"badge",style:"display:inline-flex;gap:5px;align-items:center"},h("span",{class:"sw",style:"background:"+COL[k]}),t("c_"+k))));
@@ -727,6 +754,7 @@ function minCard(m,score){
     h("dt",{text:t("habit_l")}),h("dd",{text:m.hb.map(k=>t("hb_"+k)).join(", ")}),
     h("dt",{text:t("sg")}),h("dd",{class:"mono",text:num(m.sg)+" g/cm³"}),
     h("dt",{text:t("occurs")}),h("dd",{text:m.occ.map(k=>t("o_"+k)).join(", ")})));
+  c.append(howTo(m));
   const b=h("div",{class:"badges"});
   if(m.mag)b.append(h("span",{class:"badge",text:"🧲 "+t("magnetic")}));
   if(m.acid===1)b.append(h("span",{class:"badge",text:t("fizzes")}));
@@ -739,9 +767,80 @@ function renderMatches(){const box=document.getElementById("matches");box.replac
   MIN.map(m=>[m,scoreMin(m)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]||a[0].sg-b[0].sg).slice(0,9).forEach(([m,s])=>box.append(minCard(m,s)))}
 document.getElementById("resetTests").onclick=()=>{Object.keys(T).forEach(k=>T[k]=null);store.set("tests",T);renderTests();renderMatches();updateAIState()};
 
+/* ---------------- how to test (minerals) & rocks ---------------- */
+const FEAT={"quartz": ["conchoidal", "hexagonal_prism"], "calcite": ["rhomb_cleavage", "double_refraction", "fluorescent"], "orthoclase": ["two_cleavages_90"], "plagioclase": ["two_cleavages_90", "twin_lines"], "muscovite": ["elastic_sheets"], "biotite": ["elastic_sheets"], "pyrite": ["striations"], "chalcopyrite": ["tarnish"], "galena": ["cubic_cleavage", "very_heavy"], "magnetite": ["very_heavy"], "hematite": ["earthy_red"], "goethite": ["rusty"], "malachite": ["banded"], "azurite": ["with_malachite"], "garnet": ["conchoidal"], "olivine": ["grains_sugar", "conchoidal"], "tourmaline": ["triangular_prism", "conchoidal"], "hornblende": ["cleavage_60_120"], "augite": ["two_cleavages_90"], "fluorite": ["octahedral_cleavage", "fluorescent"], "gypsum": ["inelastic_sheets"], "barite": ["very_heavy"], "dolomite": ["rhomb_cleavage"], "talc": ["soapy"], "epidote": ["pistachio"], "chlorite": ["inelastic_sheets"], "sphalerite": ["resin_cleavage"], "gold": ["malleable", "very_heavy"], "copper": ["malleable", "very_heavy"], "arsenopyrite": ["garlic_strike"], "cinnabar": ["very_heavy"], "chrysotile": ["fibers_separate"], "serpentine": ["waxy_green"], "apatite": ["hexagonal_prism"], "topaz": ["very_hard"], "corundum": ["very_hard", "hexagonal_prism"], "diamond": ["very_hard"]};
+const ROCKS=[["granite", "Granito|Granite|Granito|Granit|Granit|Granito", "ign", ["coarse_crystals", "interlocking"], ["pink", "white", "gray", "black"], ["quartz", "orthoclase", "plagioclase", "biotite", "muscovite", "hornblende"], 0, 1, 0], ["basalt", "Basalto|Basalt|Basalto|Basalte|Basalt|Basalto", "ign", ["fine", "vesicular"], ["black", "gray"], ["plagioclase", "augite", "olivine", "magnetite", "copper"], 0, 1, 0], ["gabbro", "Gabro|Gabbro|Gabro|Gabbro|Gabbro|Gabbro", "ign", ["coarse_crystals", "interlocking"], ["black", "gray", "green"], ["plagioclase", "augite", "olivine", "magnetite"], 0, 1, 0], ["rhyolite", "Riolita|Rhyolite|Riolito|Rhyolite|Rhyolith|Riolite", "ign", ["fine"], ["pink", "gray", "white"], ["quartz", "orthoclase", "biotite"], 0, 1, 0], ["obsidian", "Obsidiana|Obsidian|Obsidiana|Obsidienne|Obsidian|Ossidiana", "ign", ["glassy"], ["black", "brown"], [], 0, 1, 0], ["pumice", "Piedra pómez|Pumice|Pedra-pomes|Pierre ponce|Bimsstein|Pomice", "ign", ["vesicular", "floats"], ["white", "gray"], [], 0, 0, 0], ["pegmatite", "Pegmatita|Pegmatite|Pegmatito|Pegmatite|Pegmatit|Pegmatite", "ign", ["giant_crystals", "interlocking"], ["pink", "white", "gray"], ["quartz", "orthoclase", "muscovite", "tourmaline", "garnet", "topaz", "apatite"], 0, 1, 1], ["sandstone", "Arenisca|Sandstone|Arenito|Grès|Sandstein|Arenaria", "sed", ["sand_grains", "layers"], ["brown", "red", "yellow", "white"], ["quartz", "orthoclase", "hematite", "goethite"], 0, 1, 0], ["limestone", "Caliza|Limestone|Calcário|Calcaire|Kalkstein|Calcare", "sed", ["fine", "layers", "fossils"], ["gray", "white", "yellow"], ["calcite", "dolomite", "fluorite"], 1, 0, 0], ["shale", "Lutita|Shale|Folhelho|Shale|Schieferton|Argillite", "sed", ["clay", "layers"], ["gray", "black", "brown"], ["pyrite", "gypsum"], 0, 0, 0], ["conglomerate", "Conglomerado|Conglomerate|Conglomerado|Conglomérat|Konglomerat|Conglomerato", "sed", ["pebbles"], ["brown", "gray", "red"], ["quartz", "gold", "magnetite"], 0, 1, 1], ["slate", "Pizarra|Slate|Ardósia|Ardoise|Tonschiefer|Ardesia", "met", ["slaty", "fine"], ["gray", "black", "green"], ["pyrite", "chlorite", "muscovite"], 0, 0, 0], ["schist", "Esquisto|Schist|Xisto|Schiste|Glimmerschiefer|Scisto", "met", ["shiny_foliation"], ["silver", "gray", "green"], ["muscovite", "biotite", "garnet", "chlorite", "quartz", "tourmaline"], 0, 0, 1], ["gneiss", "Gneis|Gneiss|Gnaisse|Gneiss|Gneis|Gneiss", "met", ["banded_gneiss", "coarse_crystals"], ["gray", "pink", "black", "white"], ["quartz", "orthoclase", "biotite", "hornblende", "garnet"], 0, 1, 0], ["marble", "Mármol|Marble|Mármore|Marbre|Marmor|Marmo", "met", ["sugary", "interlocking"], ["white", "gray", "pink"], ["calcite", "dolomite", "serpentine", "garnet"], 1, 0, 0], ["quartzite", "Cuarcita|Quartzite|Quartzito|Quartzite|Quarzit|Quarzite", "met", ["sugary", "breaks_through"], ["white", "pink", "gray"], ["quartz", "muscovite"], 0, 1, 0]].map(r=>({id:r[0],names:r[1].split("|"),type:r[2],tx:r[3],co:r[4],mins:r[5],fizz:r[6],glass:r[7],ore:r[8]}));
+let catMode="min";
+const isMet=m=>m.lu.includes("metallic")||m.lu.includes("submetallic");
+function hardBucket(m){const mid=(m.h[0]+m.h[1])/2;return mid<2.5?"h1":mid<3.5?"h2":mid<5.5?"h3":mid<6.5?"h4":"h5"}
+function acidLab(m){return t(m.acid===1?"acid_fizz":m.acid===2?"acid_powder":"acid_none")}
+function densLab(m){return t(m.sg<3?"d_light":m.sg<=5?"d_medium":"d_heavy")}
+function lookalikes(m){
+  return MIN.filter(o=>o.id!==m.id&&isMet(o)===isMet(m)&&o.co.some(c=>m.co.includes(c))).map(o=>{
+    const d=[];
+    if(!o.st.some(x=>m.st.includes(x)))d.push(t("streak_l")+": "+t("s_"+m.st[0])+" vs "+t("s_"+o.st[0]));
+    if(Math.abs((m.h[0]+m.h[1])/2-(o.h[0]+o.h[1])/2)>=1)d.push(t("hard_l")+": "+hardTxt(m)+" vs "+hardTxt(o));
+    if(m.mag!==o.mag)d.push("🧲 "+t(m.mag?"yes":"no")+" vs "+t(o.mag?"yes":"no"));
+    if((m.acid>0)!==(o.acid>0))d.push(t("tt_acid")+": "+acidLab(m)+" vs "+acidLab(o));
+    if(Math.max(m.sg,o.sg)/Math.min(m.sg,o.sg)>=1.4)d.push(t("sg")+": "+num(m.sg)+" vs "+num(o.sg));
+    const sim=o.co.filter(c=>m.co.includes(c)).length+(o.hb.some(x=>m.hb.includes(x))?1:0);
+    return{o,d:d.slice(0,3),sim}}).filter(x=>x.d.length).sort((a,b)=>b.sim-a.sim).slice(0,3)}
+function howTo(m){
+  const det=h("details",{class:"howto"},h("summary",{text:t("howto")}));
+  const ul=h("ul",{class:"clean"});
+  const li=(k,v)=>ul.append(h("li",null,h("b",{text:t("tt_"+k)+": "}),v));
+  li("streak",m.st.map(k=>t("s_"+k)).join(", "));
+  li("hard",t(hardBucket(m))+" · Mohs "+hardTxt(m));
+  li("magnet",t(m.mag?"yes":"no"));
+  li("acid",acidLab(m));
+  li("density",densLab(m)+" · "+num(m.sg)+" g/cm³");
+  if(m.smell)li("smell",t("sm_"+m.smell));
+  li("luster",m.lu.map(k=>t("lu_"+k)).join(", "));
+  li("habit",m.hb.map(k=>t("hb_"+k)).join(", "));
+  det.append(ul);
+  const f=FEAT[m.id]||[];
+  if(f.length){const u2=h("ul",{class:"clean"});f.forEach(k=>u2.append(h("li",{text:t("fx_"+k)})));det.append(h("h4",{text:t("key_signs")}),u2)}
+  const la=lookalikes(m);
+  if(la.length){const u3=h("ul",{class:"clean"});la.forEach(x=>u3.append(h("li",null,h("b",{text:nm(x.o)+": "}),x.d.join(" · "))));det.append(h("h4",{text:t("confused")}),u3)}
+  return det}
+function rockSvg(r){
+  const R=rnd(r.id);const c=r.co.map(k=>COL[k]);const base=c[0];let s="";
+  const clip="rk"+(svgUid++);
+  const tx=r.tx;
+  s+=`<rect x="0" y="0" width="100" height="100" fill="${base}"/>`;
+  if(tx.includes("layers")||tx.includes("slaty")){for(let i=0;i<9;i++)s+=`<rect x="0" y="${i*11}" width="100" height="${4+R()*6}" fill="${shade(c[i%c.length],(R()-.5)*.4)}" opacity=".8"/>`}
+  if(tx.includes("banded_gneiss")){for(let i=0;i<7;i++){const y=i*15;s+=`<path d="M0 ${y} Q25 ${y+8} 50 ${y} T100 ${y} V${y+7} Q75 ${y+15} 50 ${y+7} T0 ${y+7}Z" fill="${i%2?"#2b2e31":shade(c[1]||base,.2)}" opacity=".75"/>`}}
+  if(tx.includes("shiny_foliation")){for(let i=0;i<12;i++){const y=6+i*8;s+=`<path d="M0 ${y} Q30 ${y-5} 55 ${y+3} T100 ${y}" stroke="${shade(base,i%2?.4:-.3)}" stroke-width="2.2" fill="none"/>`}}
+  if(tx.includes("coarse_crystals")||tx.includes("giant_crystals")){const n=tx.includes("giant_crystals")?14:40,sz=tx.includes("giant_crystals")?14:7;for(let i=0;i<n;i++){const x=R()*100,y=R()*100,w=sz*(.6+R()),col=c[Math.floor(R()*c.length)];s+=`<polygon points="${x},${y} ${x+w},${y+w*.3} ${x+w*.7},${y+w} ${x-w*.2},${y+w*.8}" fill="${col}" stroke="${shade(col,-.3)}" stroke-width=".4"/>`}}
+  if(tx.includes("fine")||tx.includes("clay")){for(let i=0;i<120;i++)s+=`<circle cx="${R()*100}" cy="${R()*100}" r=".7" fill="${shade(base,(R()-.5)*.5)}"/>`}
+  if(tx.includes("sand_grains")||tx.includes("sugary")){for(let i=0;i<220;i++)s+=`<circle cx="${R()*100}" cy="${R()*100}" r="${.8+R()*1.2}" fill="${shade(c[i%c.length],(R()-.3)*.5)}"/>`;if(tx.includes("sugary"))for(let i=0;i<25;i++)s+=`<circle cx="${R()*100}" cy="${R()*100}" r=".9" fill="#fff" opacity=".9"/>`}
+  if(tx.includes("pebbles")){for(let i=0;i<16;i++){const col=["#9aa0a3","#c9b79c","#7b5538","#d9d6cf","#6f757a"][i%5];s+=`<ellipse cx="${R()*100}" cy="${R()*100}" rx="${6+R()*8}" ry="${4+R()*6}" fill="${col}" stroke="${shade(col,-.35)}" stroke-width=".6"/>`}}
+  if(tx.includes("vesicular")){for(let i=0;i<(tx.includes("floats")?45:18);i++)s+=`<ellipse cx="${R()*100}" cy="${R()*100}" rx="${1.5+R()*3.5}" ry="${1+R()*2.5}" fill="${shade(base,-.55)}"/>`}
+  if(tx.includes("glassy"))s+=`<path d="M20 30 Q45 15 70 28 L60 34 Q42 26 26 36Z" fill="#fff" opacity=".35"/><path d="M30 70 Q55 80 78 62" stroke="#fff" stroke-width="1.5" opacity=".25" fill="none"/>`;
+  if(tx.includes("fossils"))s+=`<path d="M60 60 m-9 0 a9 9 0 1 0 18 0 a7 7 0 1 0 -14 0 a5 5 0 1 0 10 0 a3 3 0 1 0 -6 0" fill="none" stroke="${shade(base,-.4)}" stroke-width="1.3"/>`;
+  return`<svg viewBox="0 0 100 100" role="img" aria-label="${r.names[1]}"><defs><clipPath id="${clip}"><path d="M8 60 Q4 30 26 18 Q50 6 76 16 Q96 28 92 58 Q88 86 60 92 Q24 96 8 60Z"/></clipPath></defs><g clip-path="url(#${clip})">${s}</g><path d="M8 60 Q4 30 26 18 Q50 6 76 16 Q96 28 92 58 Q88 86 60 92 Q24 96 8 60Z" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1"/></svg>`}
+const rnm=r=>r.names[LI[lang]]||r.names[1];
+function rockCard(r){
+  const c=h("div",{class:"panel card"});const rf=foto("r_"+r.id);if(rf){const fig=h("figure",{class:"foto"},h("img",{src:rf.src,alt:rnm(r),loading:"lazy",onerror:()=>fig.remove()}));if(rf.credito)fig.append(h("figcaption",null,h("a",{href:rf.credito,target:"_blank",rel:"noopener",text:"Foto: Wikimedia Commons"})));c.append(fig)}const tpl=document.createElement("template");tpl.innerHTML=rockSvg(r);
+  c.append(h("div",{class:"hd"},tpl.content.firstElementChild,h("div",null,h("div",{class:"nm",text:rnm(r)}),h("div",{class:"fx",text:t("o_"+r.type)}))));
+  const tones=h("div",{class:"chips"});r.co.forEach(k=>tones.append(h("span",{class:"badge",style:"display:inline-flex;gap:5px;align-items:center"},h("span",{class:"sw",style:"background:"+COL[k]}),t("c_"+k))));
+  c.append(h("dl",{class:"props"},h("dt",{text:t("tones")}),h("dd",null,tones)));
+  const det=h("details",{class:"howto",open:true},h("summary",{text:t("howto")}));const ul=h("ul",{class:"clean"});
+  ul.append(h("li",null,h("b",{text:t("tt_habit")+": "}),r.tx.map(k=>t("tx_"+k)).join("; ")));
+  ul.append(h("li",null,h("b",{text:t("tt_acid")+": "}),t(r.fizz?"acid_fizz":"acid_none")));
+  ul.append(h("li",null,h("b",{text:t("tt_hard")+": "}),t(r.glass?"glass_yes":"glass_no")));
+  det.append(ul);c.append(det);
+  if(r.mins.length){const ch=h("div",{class:"chips"});r.mins.forEach(id=>{const m=byId[id];if(m)ch.append(h("button",{class:"chip",type:"button",onclick:()=>{catMode="min";document.getElementById("catSearch").value=nm(m);renderCatalog()}},nm(m)))});c.append(h("div",{class:"stack",style:"gap:6px"},h("span",{class:"muted",style:"font-size:.85rem",text:t("contains")}),ch))}
+  if(r.ore)c.append(h("div",{class:"badges"},h("span",{class:"badge v",text:t("rk_ore")})));
+  return c}
 /* ---------------- catalog ---------------- */
 function renderCatalog(){
   const f=document.getElementById("catFilter");f.replaceChildren();
+  const mode=h("div",{class:"chips",style:"width:100%"});[["min","cat_min"],["rock","cat_rock"]].forEach(([k,l])=>mode.append(h("button",{class:"chip",type:"button","aria-pressed":catMode===k?"true":"false",style:"font-weight:600",onclick:()=>{catMode=k;renderCatalog()}},t(l))));f.append(mode);
+  document.getElementById("catLead").textContent=t(catMode==="rock"?"rock_sub":"cat_sub");
+  if(catMode==="rock"){const q0=norm(document.getElementById("catSearch").value);const box0=document.getElementById("catalog");box0.replaceChildren();
+    [["all","all"],["ign","o_ign"],["sed","o_sed"],["met","o_met"]].forEach(([k,l])=>f.append(h("button",{class:"chip",type:"button","aria-pressed":catFilter===k?"true":"false",onclick:()=>{catFilter=k;renderCatalog()}},t(l))));
+    ROCKS.filter(r=>(catFilter==="all"||r.type===catFilter||!["all","ign","sed","met"].includes(catFilter))&&(!q0||r.names.some(n=>norm(n).includes(q0)))).sort((a,b)=>rnm(a).localeCompare(rnm(b),lang)).forEach(r=>box0.append(rockCard(r)));return}
   [["all","all"],["ore","f_ore"],["gem","f_gem"],["toxic","f_toxic"],["ign","o_ign"],["sed","o_sed"],["met","o_met"],["vein","o_vein"]].forEach(([k,l])=>f.append(h("button",{class:"chip",type:"button","aria-pressed":catFilter===k?"true":"false",onclick:()=>{catFilter=k;renderCatalog()}},t(l).split(":")[0])));
   const q=(document.getElementById("catSearch").value||"").trim().toLowerCase();
   const box=document.getElementById("catalog");box.replaceChildren();
@@ -775,6 +874,7 @@ function buildPrompt(){
 Write every text value in ${L}. Use the common ${L} mineral names.
 ${ctx.length?"User context:\n- "+ctx.join("\n- "):"No extra context was given."}
 Be honest about uncertainty: a photo rarely confirms a mineral, so give confidences and name the field tests that would separate the top candidates. Refer to tests by these names in ${L}: magnet test, streak test, hardness test, vinegar (acid) test, weight (density) test, smell test, luster test, hand-lens test.
+Prefer names from this list of minerals that the app knows (use another mineral only if none fits): ${MIN.map(m=>m.names[1]).join(", ")}.
 If the photo does not show a rock or mineral, say so in "summary" and return an empty "candidates" list.
 Reply with only this JSON, no other text:
 {"summary":"1-2 sentences","host_rock":{"name":"","confidence":0,"why":""},"candidates":[{"name":"","formula":"","mohs":[0,0],"confidence":0,"why":"","distinguish":""}],"observed":{"color":"","luster":"","habit":"","texture":""},"next_tests":["test name: what to do and what each result means"],"safety":"","value":"","photo_tips":""}
@@ -789,7 +889,7 @@ async function analyze(){
   const prompt=buildPrompt();
   try{
     const txt=await ask([{role:"user",content:prompt}],{images:photos.slice(),deep:document.getElementById("deep").checked,signal:ctl.signal});
-    result=parseJSON(txt);resultIsExample=false;turns=[{role:"user",content:prompt+"\n\n(Images were attached to this first message.)"},{role:"assistant",content:JSON.stringify(result)}];
+    result=parseJSON(txt);resultIsExample=false;{const c0=(Array.isArray(result.candidates)?result.candidates.slice():[]).sort((a,b)=>(Number(b.confidence)||0)-(Number(a.confidence)||0))[0];result._aiTop=c0?String(c0.name||""):""}rerank(result);turns=[{role:"user",content:prompt+"\n\n(Images were attached to this first message.)"},{role:"assistant",content:JSON.stringify(result)}];
     result._thumb=await makeThumb(photos[0]).catch(()=>null);
     result._ctx={host:document.getElementById("hostIn").value.trim(),loc:document.getElementById("locIn").value.trim()};result._saved=false;
     renderResult();
@@ -800,6 +900,39 @@ async function analyze(){
 document.getElementById("analyzeBtn").onclick=analyze;
 document.getElementById("stopBtn").onclick=()=>ctl&&ctl.abort();
 
+const norm=x=>String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
+function findMin(name){const n=norm(name).split(" (")[0];if(n.length<3)return null;return MIN.find(m=>m.names.some(x=>{const y=norm(x).split(" (")[0].split(" / ")[0];return n===y||n.startsWith(y+" ")||y.startsWith(n+" ")||n.includes(y)&&y.length>4||y.includes(n)&&n.length>4}))||null}
+function rerank(r){
+  if(!document.getElementById("useTests").checked||!countTests()||!Array.isArray(r.candidates))return;
+  const seen=new Set();
+  r.candidates.forEach(c=>{const m=findMin(c.name);const ai=Math.max(0,Math.min(100,Number(c.confidence)||0));if(m){seen.add(m.id);c.confidence=Math.round(ai*.5+scoreMin(m)*50);if(!Array.isArray(c.mohs))c.mohs=m.h}else c.confidence=Math.round(ai*.5)});
+  MIN.map(m=>[m,scoreMin(m)]).filter(([m,sc])=>sc>=.8&&!seen.has(m.id)).sort((a,b)=>b[1]-a[1]).slice(0,2).forEach(([m,sc])=>r.candidates.push({name:nm(m),formula:m.fx,mohs:m.h,confidence:Math.round(sc*40),why:t("fb_fromtests"),distinguish:""}));
+  r.candidates.sort((a,b)=>b.confidence-a.confidence);r.candidates=r.candidates.slice(0,5);
+  const sum=r.candidates.reduce((a,c)=>a+c.confidence,0);if(sum>100)r.candidates.forEach(c=>c.confidence=Math.round(c.confidence*100/sum));
+  r._adjusted=true}
+function feedback(r){
+  const top=(r.candidates||[])[0];const box=h("div",{class:"stack",style:"gap:8px;border-top:1px solid var(--line);padding-top:12px"});
+  if(r._taught){box.append(h("p",{class:"note",style:"margin:0",text:r._taught}));return box}
+  box.append(h("h3",{text:t("fb_q")}));
+  const src=h("select",{id:"fbSrc",style:"background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px"});
+  [["pruebas","fb_src_pruebas"],["laboratorio","fb_src_lab"],["usuario","fb_src_user"]].forEach(([v,k])=>src.append(h("option",{value:v,text:t(k)})));
+  const which=h("select",{id:"fbWhich",style:"background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;max-width:100%"});
+  which.append(h("option",{value:"",text:t("fb_which")}));MIN.slice().sort((a,b)=>nm(a).localeCompare(nm(b),lang)).forEach(m=>which.append(h("option",{value:m.id,text:nm(m)})));which.append(h("option",{value:"_otro",text:t("fb_other")}));
+  const other=h("input",{type:"text",id:"fbOther",placeholder:t("fb_other"),hidden:true});
+  which.onchange=()=>{other.hidden=which.value!=="_otro"};
+  const noBox=h("div",{class:"stack",style:"gap:8px",hidden:true},which,other);
+  const status=h("span",{class:"muted",style:"font-size:.85rem"});
+  const send=async(correcto)=>{status.textContent=t("thinking");
+    const obs=r.observed?Object.values(r.observed).filter(Boolean).join(", "):"";
+    const aiName=r._aiTop||(top?String(top.name):"");const tm=findMin(aiName);
+    try{const resp=await fetch(WORKER+"/rocas/aprender",{method:"POST",headers:{"content-type":"text/plain"},body:JSON.stringify({correcto,ia:tm?tm.names[1]:aiName,fuente:src.value,pruebas:testsForPrompt(),observado:obs.slice(0,300),region:(r._ctx&&r._ctx.loc)||""})});
+      if(!resp.ok)throw{code:resp.status===429?"limit":"upstream_error"};const d=await resp.json();
+      r._taught=t("fb_thanks").replace("{n}",d.total||1);renderResult()}catch(e){status.textContent=errText(e&&e.code?e:{code:"offline"})}};
+  const yes=h("button",{class:"btn",type:"button",onclick:()=>{const m=top?findMin(top.name):null;send(m?m.names[1]:String(top?top.name:""))}},t("fb_yes")+" "+(top?top.name:""));
+  const no=h("button",{class:"btn",type:"button",onclick:()=>{noBox.hidden=false;go.hidden=false}},t("fb_no"));
+  const go=h("button",{class:"btn primary",type:"button",hidden:true,onclick:()=>{let c="";if(which.value==="_otro")c=other.value.trim();else if(which.value)c=byId[which.value].names[1];if(c)send(c)}},t("fb_send"));
+  box.append(h("label",{class:"f"},h("span",{text:t("fb_how")}),src),h("div",{class:"row"},top?yes:null,no),noBox,h("div",{class:"row"},go,status));
+  return box}
 function exampleResult(){const p=byId.pyrite,c=byId.chalcopyrite,g=byId.gold;
   return{summary:t("ex_summary"),host_rock:{name:I18N[lang].tagline?(["Pizarra","Slate","Ardósia","Ardoise","Tonschiefer","Ardesia"][LI[lang]]):"",confidence:70,why:""},
    candidates:[{name:nm(p),formula:p.fx,mohs:p.h,confidence:82,why:t("ex_why"),distinguish:""},{name:nm(c),formula:c.fx,mohs:c.h,confidence:12,why:"",distinguish:""},{name:nm(g),formula:g.fx,mohs:g.h,confidence:3,why:"",distinguish:""}],
@@ -816,7 +949,7 @@ function renderResult(){
       mo&&mo[0]>0?h("div",{class:"full"},h("div",{class:"row",style:"justify-content:space-between;font-size:.78rem"},h("span",{class:"muted",text:t("hard_l")+" (Mohs)"}),h("span",{class:"mono",text:mo[0]===mo[1]?num(mo[0]):num(mo[0])+"–"+num(mo[1])})),mohsRuler(mo[0],mo[1]||mo[0])):null,
       c.why?h("p",{class:"full",style:"margin:2px 0 0;font-size:.9rem",text:String(c.why)}):null,
       c.distinguish?h("p",{class:"full muted",style:"margin:0;font-size:.85rem"},h("b",{text:t("distinguish")+": "}),String(c.distinguish)):null))});
-    box.append(sec(t("candidates"),list))}
+    box.append(sec(t("candidates"),list));if(r._adjusted)box.append(h("p",{class:"muted",style:"margin:0;font-size:.84rem",text:t("adjusted")}))}
   if(r.host_rock&&r.host_rock.name)box.append(sec(t("host_rock"),h("p",{style:"margin:0"},h("b",{text:String(r.host_rock.name)}),r.host_rock.confidence?h("span",{class:"mono muted",text:" · "+Math.round(Number(r.host_rock.confidence)||0)+"%"}):null,r.host_rock.why?h("span",{class:"muted",text:" — "+r.host_rock.why}):null)));
   const o=r.observed||{};const dl=h("dl",{class:"props"});[["color","obs_color"],["luster","obs_luster"],["habit","obs_habit"],["texture","obs_texture"]].forEach(([k,l])=>{if(o[k])dl.append(h("dt",{text:t(l)}),h("dd",{text:String(o[k])}))});
   if(dl.childNodes.length)box.append(sec(t("observed"),dl));
@@ -827,7 +960,8 @@ function renderResult(){
   if(!resultIsExample){
     const sb=h("button",{class:"btn",type:"button",disabled:r._saved?true:null,onclick:()=>{saveToCollection(r);sb.textContent=t("saved");sb.disabled=true}},r._saved?t("saved"):t("save"));
     box.append(h("div",{class:"row"},sb));
-    if(AI.mode==="claude"||AI.mode==="key")box.append(followUp());
+    if(AI.mode==="free"&&cs.length)box.append(feedback(r));
+    if(AI.mode==="claude"||AI.mode==="key"||AI.mode==="free")box.append(followUp());
   }
 }
 function followUp(){
@@ -876,7 +1010,7 @@ function renderLearn(){
 }
 function newQuiz(){const m=MIN[Math.floor(Math.random()*MIN.length)];const others=MIN.filter(x=>x.id!==m.id).sort(()=>Math.random()-.5).slice(0,3);quiz.m=m;quiz.opts=[m,...others].sort(()=>Math.random()-.5);quiz.picked=null}
 function renderQuiz(){if(!quiz.m)newQuiz();const box=document.getElementById("quiz");box.replaceChildren();const m=quiz.m;
-  const s=svgEl(m);s.setAttribute("width","96");s.setAttribute("height","96");s.setAttribute("aria-label","?");s.style.cssText="background:var(--soft);border-radius:8px;flex:none";
+  let s;const qf=foto(m.id);if(qf){s=h("img",{src:qf.src,alt:"?",style:"width:120px;height:120px;object-fit:cover;border-radius:8px;flex:none;background:var(--soft)"})}else{s=svgEl(m);s.setAttribute("width","96");s.setAttribute("height","96");s.setAttribute("aria-label","?");s.style.cssText="background:var(--soft);border-radius:8px;flex:none"}
   box.append(h("div",{class:"hd row",style:"align-items:flex-start;flex-wrap:nowrap"},s,h("dl",{class:"props",style:"flex:1"},
     h("dt",{text:t("hard_l")}),h("dd",{class:"mono",text:hardTxt(m)}),
     h("dt",{text:t("streak_l")}),h("dd",{text:m.st.map(k=>t("s_"+k)).join(", ")}),
