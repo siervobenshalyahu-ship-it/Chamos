@@ -1,14 +1,9 @@
 #!/usr/bin/env bash
-# Hace que xcodegen escriba un .xcodeproj normal (project.pbxproj)
+# Hace que xcodegen escriba un .xcodeproj normal (project.pbxproj):
+# quita las opciones de formato experimental de todos los .yml del proyecto
 set -e
 cd "$1"
-if grep -q '^options:' project.yml; then
-  python3 - <<'P'
-import re
-s=open('project.yml').read()
-s=re.sub(r'^options:\n', 'options:\n  projectFormat: xcode16_3\n', s, count=1, flags=re.M)
-open('project.yml','w').write(s)
-P
-else
-  printf '\noptions:\n  projectFormat: xcode16_3\n' >> project.yml
-fi
+grep -rn 'projectFileFormat\|projectFormat' --include=*.yml . || true
+grep -rl 'projectFileFormat\|projectFormat' --include=*.yml . | while read -r f; do
+  grep -v 'projectFileFormat\|projectFormat' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+done || true
