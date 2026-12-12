@@ -23,7 +23,10 @@ jobs:
         run: |
           brew install xcodegen swiftgen sourcery || true
           (swift run tools setup-project || true)
+          grep -rn 'projectFormat' project.yml || true
+          sed -i '' '/projectFormat/d' project.yml || true
           xcodegen || true
+          ls ElementX.xcodeproj
       - name: Compilar sin firmar (comprobacion)
         working-directory: ${{ runner.temp }}/exios
         run: |
