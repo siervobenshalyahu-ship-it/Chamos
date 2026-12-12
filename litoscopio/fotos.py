@@ -22,9 +22,16 @@ TITULOS = {
 UA = {"User-Agent": "Litoscopio/1.1 (app educativa de minerales; github.com/siervobenshalyahu-ship-it/Chamos)"}
 
 def get(url):
-    req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return r.read()
+    ultimo = None
+    for intento in range(5):
+        try:
+            req = urllib.request.Request(url, headers=UA)
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return r.read()
+        except Exception as e:  # 429 u otros: se espera y se reintenta
+            ultimo = e
+            time.sleep(2 + intento * 3)
+    raise ultimo
 
 def main(dest):
     carpeta = os.path.join(dest, "fotos")
@@ -51,7 +58,7 @@ def main(dest):
                 "credito": "https://commons.wikimedia.org/wiki/File:" + urllib.parse.quote(archivo) if archivo else s.get("content_urls", {}).get("desktop", {}).get("page", ""),
             }
             print("ok:", mid, len(img), "bytes")
-            time.sleep(0.3)
+            time.sleep(1.2)
         except Exception as e:
             print("error:", mid, e)
     with open(os.path.join(dest, "fotos.js"), "w", encoding="utf-8") as f:
