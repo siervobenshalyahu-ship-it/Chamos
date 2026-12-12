@@ -1,0 +1,34 @@
+name: Chamos iPhone (compilar)
+on:
+  workflow_dispatch:
+    inputs:
+      bundle_id:
+        description: Identificador de la app
+        default: com.chamos.app
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bajar Element X iOS
+        run: git clone --depth 1 https://github.com/element-hq/element-x-ios.git "$RUNNER_TEMP/exios"
+      - name: Poner la marca de Chamos
+        run: ios/marca.sh "$RUNNER_TEMP/exios" "${{ inputs.bundle_id }}"
+      - name: Herramientas
+        working-directory: ${{ runner.temp }}/exios
+        run: |
+          brew install xcodegen swiftgen sourcery || true
+          (swift run tools setup-project || true)
+          xcodegen || true
+      - name: Compilar sin firmar (comprobacion)
+        working-directory: ${{ runner.temp }}/exios
+        run: |
+          xcodebuild -project ElementX.xcodeproj -scheme ElementX -configuration Release \
+            -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+          mkdir Payload && cp -R build/Build/Products/Release-iphoneos/*.app Payload/
+          zip -qr Chamos-sin-firmar.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Chamos-iPhone-sin-firmar
+          path: ${{ runner.temp }}/exios/Chamos-sin-firmar.ipa
