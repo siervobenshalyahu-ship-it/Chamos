@@ -1,0 +1,85 @@
+name: Apps de Chamos para Windows (64 y 32 bits)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "windows-apps/**"
+      - ".github/workflows/compilar-windows-apps.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: juegos
+            nombre: "Juegos de mesas venezolanos"
+            appid: com.chamos.juegos.windows
+            archivo: Juegos-de-mesas-Windows
+            fuente: juegos-mesas/app/src/main/assets
+          - id: litoscopio
+            nombre: "Litoscopio"
+            appid: com.chamos.litoscopio.windows
+            archivo: Litoscopio-Windows
+            fuente: litoscopio/app/src/main/assets
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fotos reales de los minerales (solo Litoscopio)
+        if: ${{ matrix.id == 'litoscopio' }}
+        continue-on-error: true
+        run: python litoscopio/fotos.py litoscopio/app/src/main/assets
+      - name: Preparar la app
+        env:
+          NOMBRE: ${{ matrix.nombre }}
+          APPID: ${{ matrix.appid }}
+          ARCHIVO: ${{ matrix.archivo }}
+          FUENTE: ${{ matrix.fuente }}
+          ID: ${{ matrix.id }}
+        run: |
+          mkdir -p windows-apps/build/app
+          cp -r "$FUENTE"/. windows-apps/build/app/
+          cp windows-apps/main.js windows-apps/build/main.js
+          cp windows-apps/icons/$ID.png windows-apps/build/icon.png
+          cd windows-apps/build
+          node -e '
+            const e = process.env;
+            require("fs").writeFileSync("package.json", JSON.stringify({
+              name: e.ID, productName: e.NOMBRE, version: "1.0.0", main: "main.js",
+              description: e.NOMBRE + " para Windows", author: "BENSHALYAHU - El hebreo de Venezuela",
+              devDependencies: { electron: "22.3.27", "electron-builder": "24.13.3" },
+              build: {
+                appId: e.APPID, productName: e.NOMBRE,
+                files: ["main.js", "icon.png", "package.json", "app/**/*"],
+                win: { target: ["portable"], icon: "icon.png" },
+                portable: { artifactName: e.ARCHIVO + "-${arch}.exe" }
+              }
+            }, null, 2));'
+          npm install --no-audit --no-fund
+          npx electron-builder --win portable --x64 --ia32 --publish never
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: ${{ matrix.id }}-windows
+          path: windows-apps/build/dist/*.exe
+      - name: Publicar en la descarga de Chamos (etiqueta windows-prueba)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view windows-prueba >/dev/null 2>&1 || gh release create windows-prueba --prerelease --title "Chamos para Windows (prueba)" --notes "Versiones de prueba de las apps de Chamos para Windows de 64 y 32 bits." || true
+          gh release upload windows-prueba windows-apps/build/dist/*.exe --clobber
