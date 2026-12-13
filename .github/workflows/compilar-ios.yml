@@ -4,10 +4,12 @@ on:
     inputs:
       version:
         description: Version de Element X iOS (vacio = la ultima)
-        default: ''
+        default: 'release/26.05.3'
       bundle_id:
         description: Identificador de la app
         default: com.chamos.app
+permissions:
+  contents: write
 jobs:
   ios:
     runs-on: macos-26
@@ -50,3 +52,9 @@ jobs:
         with:
           name: Chamos-iPhone-sin-firmar
           path: ${{ runner.temp }}/exios/Chamos-sin-firmar.ipa
+      - name: Publicar el .ipa sin firmar en el release ios-sin-firmar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view ios-sin-firmar >/dev/null 2>&1 || gh release create ios-sin-firmar --prerelease --title "Chamos iPhone (sin firmar)" --notes "Compilacion de comprobacion. No se instala en un iPhone normal sin la firma de Apple Developer."
+          gh release upload ios-sin-firmar "$RUNNER_TEMP/exios/Chamos-sin-firmar.ipa" --clobber
