@@ -2,6 +2,9 @@ name: Chamos iPhone (compilar)
 on:
   workflow_dispatch:
     inputs:
+      version:
+        description: Version de Element X iOS (vacio = la ultima)
+        default: ''
       bundle_id:
         description: Identificador de la app
         default: com.chamos.app
@@ -14,6 +17,7 @@ jobs:
       - name: Bajar Element X iOS
         run: |
           TAG=$(git ls-remote --tags --refs https://github.com/element-hq/element-x-ios.git 'release/*' | sed 's|.*refs/tags/||' | grep -E '^release/[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+          if [ -n "${{ inputs.version }}" ]; then TAG="${{ inputs.version }}"; fi
           echo "Version de Element X iOS: $TAG"
           git clone --depth 1 --branch "$TAG" https://github.com/element-hq/element-x-ios.git "$RUNNER_TEMP/exios"
       - name: Poner la marca de Chamos
