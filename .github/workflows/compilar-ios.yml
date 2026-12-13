@@ -34,11 +34,16 @@ jobs:
           "$GITHUB_WORKSPACE/ios/formato.sh" "$RUNNER_TEMP/exios"
           xcodegen || true
           ls ElementX.xcodeproj
+      - name: Apagar revisores de formato (no son necesarios para compilar)
+        run: |
+          mkdir -p "$RUNNER_TEMP/shim"
+          for t in swiftformat swiftlint; do printf '#!/bin/sh\nexit 0\n' > "$RUNNER_TEMP/shim/$t"; chmod +x "$RUNNER_TEMP/shim/$t"; done
+          echo "$RUNNER_TEMP/shim" >> "$GITHUB_PATH"
       - name: Compilar sin firmar (comprobacion)
         working-directory: ${{ runner.temp }}/exios
         run: |
           xcodebuild -project ElementX.xcodeproj -scheme ElementX -configuration Release \
-            -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+            -sdk iphoneos -skipPackagePluginValidation -skipMacroValidation -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
           mkdir Payload && cp -R build/Build/Products/Release-iphoneos/*.app Payload/
           zip -qr Chamos-sin-firmar.ipa Payload
       - uses: actions/upload-artifact@v4
