@@ -1,6 +1,19 @@
 package io.element.android.features.home.impl
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.padding as paddingAro
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.SweepGradientShader
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -43,7 +56,36 @@ internal fun ChamosBarraAbajo(modifier: Modifier = Modifier, contenido: @Composa
             },
     ) {
         if (abierta) {
-            contenido()
+            val giro by rememberInfiniteTransition(label = "aro").animateFloat(
+                initialValue = 0f,
+                targetValue = 360f,
+                animationSpec = infiniteRepeatable(tween(4000, easing = LinearEasing), RepeatMode.Restart),
+                label = "aroGiro",
+            )
+            Box(
+                modifier = Modifier
+                    .paddingAro(horizontal = 4.dp, vertical = 3.dp)
+                    .drawWithContent {
+                        drawContent()
+                        val colores = listOf(
+                            Color(0xFFFF2D55), Color(0xFFFF9500), Color(0xFFFFE600), Color(0xFF34C759),
+                            Color(0xFF00E5FF), Color(0xFF2F8BFF), Color(0xFFB026FF), Color(0xFFFF2D55),
+                        )
+                        val pincel = object : ShaderBrush() {
+                            override fun createShader(size: Size): android.graphics.Shader {
+                                val sh = SweepGradientShader(androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f), colores)
+                                val m = android.graphics.Matrix()
+                                m.postRotate(giro, size.width / 2f, size.height / 2f)
+                                sh.setLocalMatrix(m)
+                                return sh
+                            }
+                        }
+                        val radio = CornerRadius(size.height / 2f)
+                        // resplandor suave y luego el aro nítido
+                        drawRoundRect(pincel, cornerRadius = radio, style = Stroke(width = 9.dp.toPx()), alpha = 0.28f)
+                        drawRoundRect(pincel, cornerRadius = radio, style = Stroke(width = 2.5.dp.toPx()))
+                    },
+            ) { contenido() }
         } else {
             val forma = RoundedCornerShape(50)
             androidx.compose.material3.Text(
