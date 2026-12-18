@@ -70,8 +70,8 @@ fun ChamosEstilosDialog(onDismiss: () -> Unit) {
                     }
                     TextButton(onClick = { ChamosEstilo.elegirMarcoActivo(false) }) { Text("Quitar el marco") }
                 }
-                Text("Aro de los estados", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 12.dp))
-                listOf("Colores de discoteca (cada contacto el suyo)", "Un solo color", "Igual que el marco", "Combinar con el marco").forEachIndexed { i, nombre ->
+                Text("Neón de los estados y de las barras", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 12.dp))
+                listOf("Multicolor (estados: cada contacto el suyo)", "Elegir un color", "Igual que el marco", "Combinar todos los aros y luces").forEachIndexed { i, nombre ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth().clickable { ChamosEstilo.elegirAroModo(i) }.padding(vertical = 2.dp),
@@ -96,7 +96,7 @@ fun ChamosEstilosDialog(onDismiss: () -> Unit) {
                 }
                 if (ChamosEstilo.aroModo >= 2) {
                     Text(
-                        if (ChamosEstilo.aroModo == 2) "El aro de los estados usa el color del marco." else "El aro mezcla el color de cada contacto con el del marco.",
+                        if (ChamosEstilo.aroModo == 2) "Los aros de los estados y las barras usan el color del marco." else "Estados, barras y marco mezclan sus luces.",
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }

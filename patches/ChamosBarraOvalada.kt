@@ -34,6 +34,7 @@ internal fun ChamosBarraOvalada(fijo: @Composable () -> Unit, contenido: @Compos
     val forma = RoundedCornerShape(50)
     Row(
         modifier = Modifier
+            .neonBarra()
             .clip(forma)
             .background(Color(0xE61B2250))
             .border(1.5.dp, Color(0xFF2F8BFF), forma)

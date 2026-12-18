@@ -3,6 +3,7 @@ import sys, os, shutil
 root, pdir = sys.argv[1], sys.argv[2]
 d = os.path.join(root, "features/home/impl/src/main/kotlin/io/element/android/features/home/impl")
 shutil.copy(os.path.join(pdir, "ChamosBarraOvalada.kt"), os.path.join(d, "ChamosBarraOvalada.kt"))
+shutil.copy(os.path.join(pdir, "ChamosNeonBarra.kt"), os.path.join(d, "ChamosNeonBarra.kt"))
 hv = os.path.join(d, "HomeView.kt")
 s = open(hv, encoding="utf-8").read()
 old = "                            androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {\n"

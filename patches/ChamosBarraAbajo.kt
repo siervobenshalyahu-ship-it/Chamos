@@ -56,38 +56,10 @@ internal fun ChamosBarraAbajo(modifier: Modifier = Modifier, contenido: @Composa
             },
     ) {
         if (abierta) {
-            val giro by rememberInfiniteTransition(label = "aro").animateFloat(
-                initialValue = 0f,
-                targetValue = 360f,
-                animationSpec = infiniteRepeatable(tween(4000, easing = LinearEasing), RepeatMode.Restart),
-                label = "aroGiro",
-            )
-            Box(
-                modifier = Modifier
-                    .paddingAro(horizontal = 4.dp, vertical = 3.dp)
-                    .drawWithContent {
-                        drawContent()
-                        val colores = listOf(
-                            Color(0xFFFF2D55), Color(0xFFFF9500), Color(0xFFFFE600), Color(0xFF34C759),
-                            Color(0xFF00E5FF), Color(0xFF2F8BFF), Color(0xFFB026FF), Color(0xFFFF2D55),
-                        )
-                        val pincel = object : ShaderBrush() {
-                            override fun createShader(size: Size): android.graphics.Shader {
-                                val sh = SweepGradientShader(androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f), colores)
-                                val m = android.graphics.Matrix()
-                                m.postRotate(giro, size.width / 2f, size.height / 2f)
-                                sh.setLocalMatrix(m)
-                                return sh
-                            }
-                        }
-                        val radio = CornerRadius(size.height / 2f)
-                        // resplandor suave y luego el aro nítido
-                        drawRoundRect(pincel, cornerRadius = radio, style = Stroke(width = 9.dp.toPx()), alpha = 0.28f)
-                        drawRoundRect(pincel, cornerRadius = radio, style = Stroke(width = 2.5.dp.toPx()))
-                    },
-            ) { contenido() }
+            Box(modifier = Modifier.neonBarra()) { contenido() }
         } else {
             val forma = RoundedCornerShape(50)
+            Box(modifier = Modifier.neonBarra()) {
             androidx.compose.material3.Text(
                 text = "☰",
                 color = Color.White,
@@ -99,6 +71,7 @@ internal fun ChamosBarraAbajo(modifier: Modifier = Modifier, contenido: @Composa
                     .clickable { abierta = true }
                     .padding(horizontal = 18.dp, vertical = 12.dp),
             )
+            }
         }
     }
 }
