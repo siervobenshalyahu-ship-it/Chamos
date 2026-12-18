@@ -17,6 +17,7 @@ object ChamosFirma {
         "67b0771894605d9a978599287ba6755f039f1882891afdbc1557c71cc81d551f",
         "75ebe79ffdd2f0561b5dd752cc4b9d6dc5b7aff270f13e662dd84b4e2fa147f4",
         "b85445fa460d5100d48bdc08f4ff5d6a58f3d217133a9a29ded2ed623eb32aec",
+        "1aaccf431ac05a0e3d005ec8406b0e9bc776f35f3f3c42f4d888721de95e9926",
     )
 
     @Suppress("DEPRECATION")
