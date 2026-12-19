@@ -10,3 +10,18 @@ for k in ("PRODUCTION_APPLICATION_NAME", "DESKTOP_APPLICATION_NAME"):
     assert n == 1, "no se encontró " + k
 open(p, "w", encoding="utf8").write(t)
 print("Nombre de la app en los textos: Chamos")
+
+# Mensaje de bienvenida: aclara que vincular el número de teléfono es opcional.
+import glob
+MSG = "Bienvenido a Chamos, la app hecha solo para venezolanos. No es obligatorio vincular tu número de teléfono."
+tot = 0
+archivos = glob.glob(os.path.join(root, "**/res/values/localazy.xml"), recursive=True)
+archivos += glob.glob(os.path.join(root, "**/res/values-es*/translations.xml"), recursive=True)
+for f in archivos:
+    s = open(f, encoding="utf8").read()
+    s2, n = re.subn(r'(<string name="screen_onboarding_welcome_message">)"[^"]*"(</string>)', lambda m: m.group(1) + '"' + MSG + '"' + m.group(2), s)
+    if n:
+        open(f, "w", encoding="utf8").write(s2)
+        tot += n
+print("Mensaje de bienvenida actualizado en", tot, "archivos")
+assert tot >= 1, "no se encontró el mensaje de bienvenida"
