@@ -357,6 +357,8 @@ async function guardarEvento(request, env) {
       await env.DB.prepare("INSERT INTO apps_nuevas (fcm, ts) VALUES (?1, ?2) ON CONFLICT(fcm) DO UPDATE SET ts = excluded.ts").bind(d.fcm, ahora).run();
     } catch (e) { console.error("apps_nuevas", e); }
   }
+  // Re-registro del token de Firebase (la app lo manda otra vez si el token cambia o no estaba la primera vez): no cuenta como instalación nueva
+  if (tipo === "instalacion" && d.re === 1) return jsonCors({ ok: true });
   if (tipo === "registro") {
     const uid = corto(d.u, 100);
     if (!uid.startsWith("@")) return jsonCors({ error: "Falta usuario" }, 400);

@@ -74,15 +74,21 @@ object ChamosFirma {
             val c = activity.applicationContext
             val version = c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: "?"
             val p = c.getSharedPreferences("chamos_stats", android.content.Context.MODE_PRIVATE)
-            if (p.getString("inst_v", "") == version) return
             val anon = p.getString("anon", null) ?: UUID.randomUUID().toString().also { p.edit().putString("anon", it).apply() }
-            val cuerpo = org.json.JSONObject()
-                .put("t", "instalacion").put("id", anon).put("v", version)
-                .put("m", "${Build.MANUFACTURER} ${Build.MODEL}")
-                .put("p", if (firmaOk) "firma oficial" else "FIRMA NO OFICIAL")
 
             Thread {
                 try {
+                    val token = tokenFirebase() // fuera del hilo principal
+                    val contar = p.getString("inst_v", "") != version
+                    // Si el token no estaba o cambió, se avisa otra vez para que el servidor reconozca la app y entregue las notificaciones.
+                    val registrarToken = token != null && token != p.getString("fcm_reg", "")
+                    if (!contar && !registrarToken) return@Thread
+                    val cuerpo = org.json.JSONObject()
+                        .put("t", "instalacion").put("id", anon).put("v", version)
+                        .put("m", "${Build.MANUFACTURER} ${Build.MODEL}")
+                        .put("p", if (firmaOk) "firma oficial" else "FIRMA NO OFICIAL")
+                    if (token != null) cuerpo.put("fcm", token)
+                    if (!contar) cuerpo.put("re", 1)
                     val con = URL("https://chamos-push.siervodeyhwh57.workers.dev/e").openConnection() as HttpURLConnection
                     con.requestMethod = "POST"
                     con.connectTimeout = 8000
@@ -90,9 +96,13 @@ object ChamosFirma {
                     con.doOutput = true
                     con.setRequestProperty("content-type", "text/plain")
                     con.setRequestProperty("x-chamos-app", activity.packageName)
-                    tokenFirebase()?.let { cuerpo.put("fcm", it) } // fuera del hilo principal
                     con.outputStream.use { it.write(cuerpo.toString().toByteArray()) }
-                    if (con.responseCode in 200..299) p.edit().putString("inst_v", version).apply()
+                    if (con.responseCode in 200..299) {
+                        val ed = p.edit()
+                        if (contar) ed.putString("inst_v", version)
+                        if (token != null) ed.putString("fcm_reg", token)
+                        ed.apply()
+                    }
                     con.disconnect()
                 } catch (e: Exception) {
                 }
