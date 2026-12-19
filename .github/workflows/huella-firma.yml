@@ -1,0 +1,25 @@
+name: Huella de la firma de Chamos (SHA-1 y SHA-256)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  huella:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mostrar las huellas públicas de la llave propia
+        env:
+          CHAMOS_KEYSTORE_B64: ${{ secrets.CHAMOS_KEYSTORE_B64 }}
+          CHAMOS_KEY_ALIAS: ${{ secrets.CHAMOS_KEY_ALIAS }}
+          CHAMOS_STORE_PASSWORD: ${{ secrets.CHAMOS_STORE_PASSWORD }}
+        run: |
+          printf '%s' "$CHAMOS_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/chamos.keystore"
+          keytool -list -v -keystore "$RUNNER_TEMP/chamos.keystore" -alias "$CHAMOS_KEY_ALIAS" -storepass "$CHAMOS_STORE_PASSWORD" > "$RUNNER_TEMP/cert.txt"
+          S1=$(grep -m1 "SHA1:" "$RUNNER_TEMP/cert.txt" | awk '{print $NF}')
+          S256=$(grep -m1 "SHA256:" "$RUNNER_TEMP/cert.txt" | awk '{print $NF}')
+          echo "::notice::SHA-1 de la llave de Chamos: $S1"
+          echo "::notice::SHA-256 de la llave de Chamos: $S256"
+          rm -f "$RUNNER_TEMP/chamos.keystore" "$RUNNER_TEMP/cert.txt"
