@@ -100,6 +100,7 @@ fun ChamosEstilosDialog(onDismiss: () -> Unit) {
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
+                ChamosSonidosSeccion()
                 Text("Dictado por voz", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Text("Botón \"Dictar\" en los chats (hablas y se escribe solo)", modifier = Modifier.weight(1f))
