@@ -84,6 +84,12 @@ jobs:
       - name: Nombre Chamos en los textos (sin "Element" en la bienvenida)
         run: python3 chamos-repo/patches/nombre_app.py chamos
 
+      - name: Sonidos propios de Chamos (mensajes, suave y llamada)
+        run: python3 chamos-repo/patches/sonidos_chamos.py chamos chamos-repo/patches
+
+      - name: Sin la palabra "Element" en los textos de la app
+        run: python3 chamos-repo/patches/sin_element.py chamos
+
       - name: Neón multicolor en las dos barras plegables (ligado a Estilos)
         run: python3 chamos-repo/patches/neon_barras.py chamos chamos-repo/patches
 
