@@ -369,7 +369,8 @@ async function guardarEvento(request, env) {
       .bind(uid, corto(d.n, 80), corto(d.v, 20), corto(d.m, 60), pais, anon, ahora, ip)
       .run();
   } else {
-    const extra = JSON.stringify({ v: corto(d.v, 20), m: corto(d.m, 60), p: corto(d.p, 100) });
+    // f = largo del token de Firebase que mandó la app (-1 si no mandó ninguno); te = motivo por el que no lo consiguió (diagnóstico)
+    const extra = JSON.stringify({ v: corto(d.v, 20), m: corto(d.m, 60), p: corto(d.p, 100), f: typeof d.fcm === "string" ? d.fcm.length : -1, r: d.re === 1 ? 1 : 0, te: corto(d.te, 120) });
     await env.DB.prepare("INSERT INTO eventos (ts, tipo, anon, pais, extra, ip, disp, sitio, app) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9)")
       .bind(ahora, tipo, anon, pais, extra, ip, disp, sitio, app)
       .run();
