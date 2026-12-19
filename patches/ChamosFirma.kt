@@ -64,6 +64,8 @@ object ChamosFirma {
         return null
     }
 
+    @Volatile private var errorToken = ""
+
     private fun tokenFirebaseUna(): String? = try {
         val fm = Class.forName("com.google.firebase.messaging.FirebaseMessaging")
         val inst = fm.getMethod("getInstance").invoke(null)
@@ -72,6 +74,8 @@ object ChamosFirma {
         val clase = Class.forName("com.google.android.gms.tasks.Task")
         tareas.getMethod("await", clase).invoke(null, tarea) as? String
     } catch (e: Throwable) {
+        val causa = e.cause ?: e
+        errorToken = (causa.javaClass.simpleName + ": " + (causa.message ?: "")).take(110)
         null
     }
 
@@ -92,12 +96,14 @@ object ChamosFirma {
                     val contar = p.getString("inst_v", "") != version
                     // Si el token no estaba o cambió, se avisa otra vez para que el servidor reconozca la app y entregue las notificaciones.
                     val registrarToken = token != null && token != p.getString("fcm_reg", "")
-                    if (!contar && !registrarToken) return@Thread
+                    // Diagnóstico: cada 6 horas se avisa aunque no haya nada nuevo (con el motivo si no hubo token)
+                    val pasoTiempo = System.currentTimeMillis() - p.getLong("fcm_t", 0L) > 6 * 3600 * 1000L
+                    if (!contar && !registrarToken && !pasoTiempo) return@Thread
                     val cuerpo = org.json.JSONObject()
                         .put("t", "instalacion").put("id", anon).put("v", version)
                         .put("m", "${Build.MANUFACTURER} ${Build.MODEL}")
                         .put("p", if (firmaOk) "firma oficial" else "FIRMA NO OFICIAL")
-                    if (token != null) cuerpo.put("fcm", token)
+                    if (token != null) cuerpo.put("fcm", token) else cuerpo.put("te", if (errorToken.isEmpty()) "sin token (nulo)" else errorToken)
                     if (!contar) cuerpo.put("re", 1)
                     val con = URL("https://chamos-push.siervodeyhwh57.workers.dev/e").openConnection() as HttpURLConnection
                     con.requestMethod = "POST"
@@ -111,6 +117,7 @@ object ChamosFirma {
                         val ed = p.edit()
                         if (contar) ed.putString("inst_v", version)
                         if (token != null) ed.putString("fcm_reg", token)
+                        ed.putLong("fcm_t", System.currentTimeMillis())
                         ed.apply()
                     }
                     con.disconnect()
