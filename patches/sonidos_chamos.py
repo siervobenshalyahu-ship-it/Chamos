@@ -48,7 +48,7 @@ una("""        NotificationSound.SystemDefault,
 # el tono de Chamos elegido en Estilos (archivo chamos_sonidos) decide cuál suena
 una("""    private fun bundledMessageSoundUri(): Uri =
         "${ContentResolver.SCHEME_ANDROID_RESOURCE}://${context.packageName}/${R.raw.message}".toUri()
-""", """    private fun chamosIdx(clave: String): Int =
+""", open(os.path.join(pdir, "tonos_mediastore.kt.txt"), encoding="utf-8").read() + """    private fun chamosIdx(clave: String): Int =
         context.getSharedPreferences("chamos_sonidos", Context.MODE_PRIVATE).getInt(clave, 0).coerceIn(0, 9)
 
     private fun chamosRawUri(nombre: String, respaldo: Int): Uri {
@@ -86,6 +86,7 @@ una("""    init {
             if (p.contains("llam")) recreateRingingCallChannel(NotificationSound.ElementDefault, 100 + chamosIdx("llam"))
             p.registerOnSharedPreferenceChangeListener(escuchaSonidosChamos)
         }
+        publicarTonosChamos()
     }""")
 open(nc, "w", encoding="utf-8").write(s)
 print("sonidos_chamos OK")

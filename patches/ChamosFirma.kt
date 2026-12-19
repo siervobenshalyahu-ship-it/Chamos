@@ -54,7 +54,17 @@ object ChamosFirma {
     }
 
     /** El token de Firebase se pide por reflexión (compila igual con o sin Google). Sirve para que el servidor reconozca las apps con la firma nueva. */
-    private fun tokenFirebase(): String? = try {
+    /** Firebase puede tardar en iniciarse al abrir la app: se reintenta unos segundos (ya estamos fuera del hilo principal). */
+    private fun tokenFirebase(): String? {
+        repeat(8) {
+            val t = tokenFirebaseUna()
+            if (!t.isNullOrEmpty()) return t
+            try { Thread.sleep(4000) } catch (e: InterruptedException) { return null }
+        }
+        return null
+    }
+
+    private fun tokenFirebaseUna(): String? = try {
         val fm = Class.forName("com.google.firebase.messaging.FirebaseMessaging")
         val inst = fm.getMethod("getInstance").invoke(null)
         val tarea = fm.getMethod("getToken").invoke(inst)
