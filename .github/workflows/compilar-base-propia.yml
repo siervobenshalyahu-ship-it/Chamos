@@ -81,6 +81,9 @@ jobs:
           sed -i "s/^    const val VERSION_CODE = .*/    const val VERSION_CODE = $((20263000 + GITHUB_RUN_NUMBER))/" plugins/src/main/kotlin/Versions.kt
           grep -n 'VERSION_CODE = \|VERSION_NAME = ' plugins/src/main/kotlin/Versions.kt
 
+      - name: Nombre Chamos en los textos (sin "Element" en la bienvenida)
+        run: python3 chamos-repo/patches/nombre_app.py chamos
+
       - name: Firma propia de Chamos (si está configurada)
         env:
           CHAMOS_KEYSTORE_B64: ${{ secrets.CHAMOS_KEYSTORE_B64 }}
