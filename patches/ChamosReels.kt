@@ -733,12 +733,15 @@ fun ChamosReelsPantalla(state: ChamosReelsState, inicioMuro: Boolean = false, on
             } else {
                 val pager = rememberPagerState { state.reels.size }
                 LaunchedEffect(state.reels.firstOrNull()?.id) {
-                    if (state.reels.firstOrNull()?.subiendo == true) pager.scrollToPage(0)
+                    // Solo salta al primero si la persona no está deslizando (varias subidas seguidas no deben trabar el carrusel).
+                    if (state.reels.firstOrNull()?.subiendo == true && pager.currentPage != 0 && !pager.isScrollInProgress) {
+                        try { pager.scrollToPage(0) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) {}
+                    }
                 }
                 LaunchedEffect(pager.currentPage, state.reels.size) {
                     if (pager.currentPage >= state.reels.size - 3) state.masAntiguos()
                 }
-                VerticalPager(state = pager, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 0) { pagina ->
+                VerticalPager(state = pager, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 0, key = { i -> state.reels.getOrNull(i)?.id ?: ("p" + i) }) { pagina ->
                     val reel = state.reels.getOrNull(pagina)
                     if (reel != null) {
                         PaginaReel(
