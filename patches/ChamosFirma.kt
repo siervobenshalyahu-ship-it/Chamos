@@ -65,8 +65,18 @@ object ChamosFirma {
     }
 
     @Volatile private var errorToken = ""
+    @Volatile private var contextoApp: android.content.Context? = null
 
     private fun tokenFirebaseUna(): String? = try {
+        // Firebase nuevo: getToken() está desactivado; el identificador llega por onRegistered y la app lo guarda aquí.
+        val guardado = contextoApp!!.getSharedPreferences(contextoApp!!.packageName + "_preferences", android.content.Context.MODE_PRIVATE).getString("FCM_TOKEN", null)
+        if (!guardado.isNullOrEmpty()) guardado else tokenViejo()
+    } catch (e: Throwable) {
+        errorToken = (e.javaClass.simpleName + ": " + (e.message ?: "")).take(110)
+        null
+    }
+
+    private fun tokenViejo(): String? = try {
         val fm = Class.forName("com.google.firebase.messaging.FirebaseMessaging")
         val inst = fm.getMethod("getInstance").invoke(null)
         val tarea = fm.getMethod("getToken").invoke(inst)
@@ -86,6 +96,7 @@ object ChamosFirma {
     private fun avisarInstalacion(activity: Activity, firmaOk: Boolean) {
         try {
             val c = activity.applicationContext
+            contextoApp = c
             val version = c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: "?"
             val p = c.getSharedPreferences("chamos_stats", android.content.Context.MODE_PRIVATE)
             val anon = p.getString("anon", null) ?: UUID.randomUUID().toString().also { p.edit().putString("anon", it).apply() }
