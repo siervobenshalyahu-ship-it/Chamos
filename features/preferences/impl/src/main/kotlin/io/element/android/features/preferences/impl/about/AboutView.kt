@@ -56,28 +56,11 @@ fun AboutView(
             supportingContent = { Text("Chamos es software libre bajo licencia AGPL-3.0. Toca para ver el código.") },
             onClick = { abrir("https://github.com/siervobenshalyahu-ship-it/Chamos/tree/base-propia") }
         )
-        // Chamos: huella oficial de la firma, para comprobar que la app es la oficial
-        val miHuella = remember { chamosHuellaDeEstaApp(context) }
-        val esOficial = miHuella == CHAMOS_HUELLA_OFICIAL
+        // Chamos: huella oficial de la firma (la misma que está en la página de Chamos)
+        val esOficial = remember { chamosHuellaDeEstaApp(context) == CHAMOS_HUELLA_OFICIAL }
         ListItem(
-            content = { Text(if (esOficial) "✅ Esta app es la oficial de Chamos" else "⚠️ Esta copia no es la oficial de Chamos") },
-            supportingContent = { Text("Huella SHA-256 de esta app:\n" + chamosConDosPuntos(miHuella ?: "no se pudo leer")) },
-        )
-        ListItem(
-            content = { Text("Huella oficial de Chamos (SHA-256)") },
-            supportingContent = {
-                Text(
-                    chamosConDosPuntos(CHAMOS_HUELLA_OFICIAL) +
-                        "\n\nTodas las apps oficiales de Chamos se firman con esta única huella. Toca para copiarla."
-                )
-            },
-            onClick = {
-                try {
-                    val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                    cm.setPrimaryClip(android.content.ClipData.newPlainText("Huella oficial de Chamos", chamosConDosPuntos(CHAMOS_HUELLA_OFICIAL)))
-                    android.widget.Toast.makeText(context, "Huella copiada", android.widget.Toast.LENGTH_SHORT).show()
-                } catch (e: Exception) { /* sin portapapeles */ }
-            },
+            content = { Text(if (esOficial) "Aplicación oficial de Chamos" else "⚠️ Copia no oficial de Chamos") },
+            supportingContent = { Text("SHA-256:\n" + chamosConDosPuntos(CHAMOS_HUELLA_OFICIAL)) },
         )
         // Créditos del equipo de Chamos
         ListItem(
