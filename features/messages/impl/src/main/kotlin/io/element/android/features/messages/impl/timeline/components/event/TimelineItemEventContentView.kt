@@ -137,11 +137,15 @@ fun TimelineItemEventContentView(
                     content = content,
                     onContentLayoutChange = calculatedOnContentLayoutChange,
                 )
-                is TimelineItemRedactedContent -> TimelineItemRedactedView(
-                    content = content,
-                    eventId = eventId,
-                    onContentLayoutChange = calculatedOnContentLayoutChange,
-                )
+                is TimelineItemRedactedContent -> {
+                    if (!io.element.android.features.messages.impl.timeline.ChamosFotoUnaVezBorrada(eventId, esMio)) {
+                        TimelineItemRedactedView(
+                            content = content,
+                            eventId = eventId,
+                            onContentLayoutChange = calculatedOnContentLayoutChange,
+                        )
+                    }
+                }
                 is TimelineItemTextBasedContent -> TimelineItemTextView(
                     content = content,
                     onLinkClick = onLinkClick,

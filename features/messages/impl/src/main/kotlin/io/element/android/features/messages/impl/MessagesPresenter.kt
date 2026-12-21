@@ -254,8 +254,19 @@ class MessagesPresenter(
         // Chamos: al verse una foto de una sola vez, se intenta borrar del servidor.
         androidx.compose.runtime.SideEffect {
             io.element.android.features.messages.impl.timeline.ChamosUnaVez.borrador = { id ->
-                localCoroutineScope.launch { redact(id.toEventOrTransactionId(), "Foto de una sola vez vista") }
+                localCoroutineScope.launch {
+                    // 1) avisa a quien la envió con una reacción 👁; 2) un momento después la borra del servidor.
+                    timelineController.invokeOnCurrentTimeline {
+                        toggleReaction(io.element.android.features.messages.impl.timeline.ChamosUnaVez.REACCION_VISTA, id.toEventOrTransactionId())
+                            .onFailure { Timber.e(it) }
+                    }
+                    kotlinx.coroutines.delay(2_500)
+                    redact(id.toEventOrTransactionId(), "Foto de una sola vez vista")
+                }
             }
+        }
+        androidx.compose.runtime.LaunchedEffect(timelineState.timelineItems) {
+            io.element.android.features.messages.impl.timeline.ChamosUnaVez.escanear(chamosContext, timelineState.timelineItems)
         }
 
         fun puedeBorrarParaTodos(e: TimelineItem.Event): Boolean =

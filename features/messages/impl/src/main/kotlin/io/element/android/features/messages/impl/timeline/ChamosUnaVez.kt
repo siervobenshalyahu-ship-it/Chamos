@@ -78,6 +78,37 @@ object ChamosUnaVez {
         val p = context.applicationContext.getSharedPreferences(ARCHIVO, Context.MODE_PRIVATE)
         prefs = p
         _vistos.value = p.getStringSet(CLAVE, emptySet()).orEmpty().toSet()
+        _mias.value = p.getStringSet("mias", emptySet()).orEmpty().toSet()
+    }
+
+    /** Reacción que manda quien abre la foto, para que la persona que la envió se entere. */
+    const val REACCION_VISTA = "👁"
+    private const val CLAVE_MIAS = "mias"
+    private val _mias = mutableStateOf<Set<String>>(emptySet())
+    val mias: State<Set<String>> get() = _mias
+
+    /** En el teléfono de quien envió: revisa si sus fotos de una vez ya fueron abiertas (reacción 👁) o borradas. */
+    fun escanear(context: Context, items: List<io.element.android.features.messages.impl.timeline.model.TimelineItem>) {
+        init(context)
+        for (e in items) {
+            if (e !is io.element.android.features.messages.impl.timeline.model.TimelineItem.Event || !e.isMine) continue
+            val id = e.eventId?.value ?: continue
+            val c = e.content
+            if (c is TimelineItemImageContent && esUnaVez(c.filename)) {
+                if (id !in _mias.value) registrarMia(context, id)
+                if (e.reactionsState.reactions.any { it.key == REACCION_VISTA } && id !in _vistos.value) marcarVista(context, id)
+            } else if (c is io.element.android.features.messages.impl.timeline.model.event.TimelineItemRedactedContent && id in _mias.value && id !in _vistos.value) {
+                // La persona que la abrió la borró del servidor.
+                marcarVista(context, id)
+            }
+        }
+    }
+
+    private fun registrarMia(context: Context, id: String) {
+        init(context)
+        val nuevo = (_mias.value + id).toList().takeLast(5000).toSet()
+        _mias.value = nuevo
+        prefs?.edit()?.putStringSet(CLAVE_MIAS, nuevo)?.apply()
     }
 
     fun marcarVista(context: Context, id: String) {
@@ -88,27 +119,19 @@ object ChamosUnaVez {
     }
 }
 
-/** Reemplaza a la foto normal en el chat cuando es de una sola vez. */
+/** Para quien envió, cuando la foto ya se borró del servidor porque la abrieron. */
 @Composable
-fun ChamosFotoUnaVez(
-    content: TimelineItemImageContent,
-    eventId: EventId?,
-    esMio: Boolean,
-    modifier: Modifier = Modifier,
-) {
+fun ChamosFotoUnaVezBorrada(eventId: EventId?, esMio: Boolean): Boolean {
     val context = LocalContext.current
     ChamosUnaVez.init(context)
-    val vistos by ChamosUnaVez.vistos
-    val vista = eventId != null && eventId.value in vistos
-    var abierta by remember { mutableStateOf(false) }
-    val puedeAbrir = !esMio && !vista && eventId != null
-    val texto = when {
-        esMio -> "📸 Foto de una vez\nEnviada"
-        vista -> "📸 Foto vista\nYa no se puede abrir"
-        eventId == null -> "📸 Foto de una vez\nEnviando…"
-        else -> "📸 Toca para abrir\n${ChamosUnaVez.SEGUNDOS} s, una sola vez"
-    }
-    // Aro de neón: violeta mientras está cerrada (enviada), azul cuando ya se abrió.
+    val id = eventId?.value
+    if (!esMio || id == null || id !in ChamosUnaVez.mias.value) return false
+    ChamosAro(texto = "📸 Foto vista\nYa la abrió tu contacto", vista = true, puedeAbrir = false, onClick = {})
+    return true
+}
+
+@Composable
+private fun ChamosAro(texto: String, vista: Boolean, puedeAbrir: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colorAro = if (vista) Color(0xFF2E9BFF) else Color(0xFFB04DFF)
     Box(modifier = modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
         Box(
@@ -127,7 +150,7 @@ fun ChamosFotoUnaVez(
                 .padding(10.dp)
                 .clip(CircleShape)
                 .background(Color(0xFF1B1530))
-                .then(if (puedeAbrir) Modifier.clickable { abierta = true } else Modifier),
+                .then(if (puedeAbrir) Modifier.clickable(onClick = onClick) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -139,6 +162,31 @@ fun ChamosFotoUnaVez(
             )
         }
     }
+}
+
+/** Reemplaza a la foto normal en el chat cuando es de una sola vez. */
+@Composable
+fun ChamosFotoUnaVez(
+    content: TimelineItemImageContent,
+    eventId: EventId?,
+    esMio: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    ChamosUnaVez.init(context)
+    val vistos by ChamosUnaVez.vistos
+    val vista = eventId != null && eventId.value in vistos
+    var abierta by remember { mutableStateOf(false) }
+    val puedeAbrir = !esMio && !vista && eventId != null
+    val texto = when {
+        esMio && vista -> "📸 Foto vista\nYa la abrió tu contacto"
+        esMio -> "📸 Foto de una vez\nEnviada"
+        vista -> "📸 Foto vista\nYa no se puede abrir"
+        eventId == null -> "📸 Foto de una vez\nEnviando…"
+        else -> "📸 Toca para abrir\n${ChamosUnaVez.SEGUNDOS} s, una sola vez"
+    }
+    // Aro de neón: violeta mientras está cerrada (enviada), azul cuando ya se abrió.
+    ChamosAro(texto = texto, vista = vista, puedeAbrir = puedeAbrir, onClick = { abierta = true }, modifier = modifier)
     if (abierta && eventId != null) {
         ChamosVisorUnaVez(
             content = content,
