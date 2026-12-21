@@ -346,6 +346,18 @@ private fun AttachmentPreviewContent(
         }
         val mediaInfo = (state.attachments[state.currentIndex] as? Attachment.Media)?.localMedia?.info
         if (mediaInfo?.isImageAttachment() == true) {
+            if (state.attachments.size == 1) {
+                val unaVez by io.element.android.features.messages.impl.timeline.ChamosUnaVez.activo
+                androidx.compose.material3.TextButton(
+                    onClick = { io.element.android.features.messages.impl.timeline.ChamosUnaVez.activo.value = !unaVez },
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                ) {
+                    Text(
+                        text = if (unaVez) "✅ Se verá una sola vez, 5 segundos" else "👁 Enviar para ver una sola vez (5 s)",
+                        color = if (unaVez) androidx.compose.ui.graphics.Color(0xFF39FF14) else ElementTheme.colors.textPrimary,
+                    )
+                }
+            }
             ImageOptimizationSelector(state.mediaOptimizationSelectorState)
         } else if (mediaInfo?.mimeType?.isMimeTypeVideo() == true) {
             VideoPresetSelector(state = state.mediaOptimizationSelectorState)

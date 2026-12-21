@@ -159,6 +159,9 @@ fun TimelineItemEventContentView(
                     )
                 }
                 is TimelineItemImageContent -> {
+                    if (io.element.android.features.messages.impl.timeline.ChamosUnaVez.esUnaVez(content.filename)) {
+                        io.element.android.features.messages.impl.timeline.ChamosFotoUnaVez(content = content, eventId = eventId, esMio = esMio)
+                    } else {
                     TimelineItemImageView(
                         content = content,
                         hideMediaContent = hideMediaContent,
@@ -167,6 +170,7 @@ fun TimelineItemEventContentView(
                         onShowContentClick = onShowContentClick,
                         contentValidationState = contentValidationState,
                     )
+                    }
                 }
                 is TimelineItemStickerContent -> {
                     TimelineItemStickerView(

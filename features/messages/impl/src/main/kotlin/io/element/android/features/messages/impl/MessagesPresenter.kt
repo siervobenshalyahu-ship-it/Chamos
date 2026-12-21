@@ -251,6 +251,12 @@ class MessagesPresenter(
         val redactEventAction = remember { mutableStateOf<AsyncAction<Unit>>(AsyncAction.Uninitialized) }
         val chamosContext = androidx.compose.ui.platform.LocalContext.current
         ChamosOcultos.init(chamosContext)
+        // Chamos: al verse una foto de una sola vez, se intenta borrar del servidor.
+        androidx.compose.runtime.SideEffect {
+            io.element.android.features.messages.impl.timeline.ChamosUnaVez.borrador = { id ->
+                localCoroutineScope.launch { redact(id.toEventOrTransactionId(), "Foto de una sola vez vista") }
+            }
+        }
 
         fun puedeBorrarParaTodos(e: TimelineItem.Event): Boolean =
             e.isRemote && (e.isMine && userEventPermissions.canRedactOwn || !e.isMine && userEventPermissions.canRedactOther)

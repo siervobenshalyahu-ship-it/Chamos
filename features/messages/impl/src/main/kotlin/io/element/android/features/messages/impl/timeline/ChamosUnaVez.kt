@@ -1,0 +1,187 @@
+package io.element.android.features.messages.impl.timeline
+
+import android.content.Context
+import android.view.WindowManager
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import coil3.compose.AsyncImage
+import coil3.compose.AsyncImagePainter
+import io.element.android.features.messages.impl.timeline.model.event.TimelineItemImageContent
+import io.element.android.libraries.matrix.api.core.EventId
+import io.element.android.libraries.matrixmedia.api.MediaRequestData
+import kotlinx.coroutines.delay
+
+/**
+ * Chamos: foto de una sola vez.
+ *
+ * - Al enviar, el nombre del archivo lleva el prefijo [PREFIJO]; así las apps de Chamos saben que es de una sola vez.
+ * - Quien la recibe ve un recuadro cerrado. Solo al tocarlo se abre, 5 segundos, y luego se cierra para siempre en su teléfono
+ *   (y se intenta borrar del servidor si tiene permiso).
+ * - Mientras está abierta, la pantalla no deja hacer capturas.
+ * Limite: Matrix guarda el archivo hasta que se borra; otras apps de Matrix verían un archivo normal.
+ */
+object ChamosUnaVez {
+    const val PREFIJO = "chamos_una_vez_"
+    const val SEGUNDOS = 5
+    private const val ARCHIVO = "chamos_una_vez"
+    private const val CLAVE = "vistos"
+
+    /** Interruptor de la pantalla de enviar foto (se apaga al enviar). */
+    val activo = mutableStateOf(false)
+
+    /** Lo pone la pantalla de mensajes: borra la foto del servidor cuando se vio. */
+    var borrador: ((EventId) -> Unit)? = null
+
+    private var prefs: android.content.SharedPreferences? = null
+    private val _vistos = mutableStateOf<Set<String>>(emptySet())
+    val vistos: State<Set<String>> get() = _vistos
+
+    fun esUnaVez(nombreArchivo: String?) = nombreArchivo?.startsWith(PREFIJO) == true
+
+    fun init(context: Context) {
+        if (prefs != null) return
+        val p = context.applicationContext.getSharedPreferences(ARCHIVO, Context.MODE_PRIVATE)
+        prefs = p
+        _vistos.value = p.getStringSet(CLAVE, emptySet()).orEmpty().toSet()
+    }
+
+    fun marcarVista(context: Context, id: String) {
+        init(context)
+        val nuevo = (_vistos.value + id).toList().takeLast(5000).toSet()
+        _vistos.value = nuevo
+        prefs?.edit()?.putStringSet(CLAVE, nuevo)?.apply()
+    }
+}
+
+/** Reemplaza a la foto normal en el chat cuando es de una sola vez. */
+@Composable
+fun ChamosFotoUnaVez(
+    content: TimelineItemImageContent,
+    eventId: EventId?,
+    esMio: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    ChamosUnaVez.init(context)
+    val vistos by ChamosUnaVez.vistos
+    val vista = eventId != null && eventId.value in vistos
+    var abierta by remember { mutableStateOf(false) }
+    val puedeAbrir = !esMio && !vista && eventId != null
+    val texto = when {
+        esMio -> "📸 Foto de una sola vez\nEnviada"
+        vista -> "📸 Foto vista\nYa no se puede abrir"
+        eventId == null -> "📸 Foto de una sola vez\nCargando…"
+        else -> "📸 Foto de una sola vez\nToca para abrirla (${ChamosUnaVez.SEGUNDOS} s)"
+    }
+    Box(
+        modifier = modifier
+            .padding(4.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color(0xFF1B1530))
+            .then(if (puedeAbrir) Modifier.clickable { abierta = true } else Modifier)
+            .fillMaxWidth()
+            .height(120.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = texto,
+            color = if (puedeAbrir) Color(0xFF39FF14) else Color(0xFF9AA5B1),
+            fontSize = 15.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(12.dp),
+        )
+    }
+    if (abierta && eventId != null) {
+        ChamosVisorUnaVez(
+            content = content,
+            onTerminar = { seVio ->
+                abierta = false
+                if (seVio) {
+                    ChamosUnaVez.marcarVista(context, eventId.value)
+                    ChamosUnaVez.borrador?.invoke(eventId)
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun ChamosVisorUnaVez(content: TimelineItemImageContent, onTerminar: (seVio: Boolean) -> Unit) {
+    var cargada by remember { mutableStateOf(false) }
+    var fallo by remember { mutableStateOf(false) }
+    var restante by remember { mutableIntStateOf(ChamosUnaVez.SEGUNDOS) }
+    // Si la foto no carga, no se gasta: se puede volver a intentar.
+    LaunchedEffect(cargada) {
+        if (cargada) {
+            while (restante > 0) { delay(1000); restante-- }
+            onTerminar(true)
+        }
+    }
+    LaunchedEffect(fallo) { if (fallo) { delay(1500); onTerminar(false) } }
+    Dialog(
+        onDismissRequest = { /* no se puede cerrar antes: la foto ya se está viendo */ if (!cargada) onTerminar(false) },
+        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnBackPress = false, dismissOnClickOutside = false),
+    ) {
+        // Sin capturas de pantalla mientras la foto está abierta.
+        val ventana = (LocalView.current.parent as? DialogWindowProvider)?.window
+        LaunchedEffect(ventana) { ventana?.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE) }
+        Box(modifier = Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+            AsyncImage(
+                model = MediaRequestData(content.mediaSource, MediaRequestData.Kind.Content),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize(),
+                onState = { estado ->
+                    if (estado is AsyncImagePainter.State.Success) cargada = true
+                    if (estado is AsyncImagePainter.State.Error) fallo = true
+                },
+            )
+            Column(
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 40.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = when {
+                        fallo -> "No se pudo abrir. Intenta de nuevo."
+                        !cargada -> "Cargando…"
+                        else -> "$restante"
+                    },
+                    color = Color(0xFF39FF14),
+                    fontSize = if (cargada) 34.sp else 16.sp,
+                )
+                if (cargada) Text("Después de 5 segundos se cierra para siempre", color = Color.White, fontSize = 12.sp)
+            }
+        }
+    }
+}

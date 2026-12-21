@@ -531,12 +531,22 @@ class AttachmentsPreviewPresenter(
     ) = runCatchingExceptions {
         if (mediaUploadInfos.size == 1) {
             sendActionState.value = SendActionState.Sending.Uploading(mediaUploadInfos)
+            var aEnviar = mediaUploadInfos.first()
+            // Chamos: foto de una sola vez. El nombre del archivo lleva una marca que las apps de Chamos reconocen.
+            val primera = aEnviar
+            if (io.element.android.features.messages.impl.timeline.ChamosUnaVez.activo.value && primera is MediaUploadInfo.Image) {
+                val nueva = java.io.File(primera.file.parentFile, io.element.android.features.messages.impl.timeline.ChamosUnaVez.PREFIJO + primera.file.name)
+                primera.file.copyTo(nueva, overwrite = true)
+                aEnviar = primera.copy(file = nueva)
+                io.element.android.features.messages.impl.timeline.ChamosUnaVez.activo.value = false
+            }
             mediaSender.sendPreProcessedMedia(
-                mediaUploadInfo = mediaUploadInfos.first(),
+                mediaUploadInfo = aEnviar,
                 caption = caption,
                 formattedCaption = null,
                 inReplyToEventId = inReplyToEventId,
             ).getOrThrow()
+            if (aEnviar !== primera) aEnviar.file.delete()
         } else {
             mediaSender.sendGallery(
                 mediaUploadInfos = mediaUploadInfos,
