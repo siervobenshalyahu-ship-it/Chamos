@@ -58,7 +58,6 @@ class MainActivity : NodeActivity() {
         appBindings = bindings()
         ChamosCrash.instalar(this)
         ChamosCrash.mostrarSiHay(this)
-        ChamosPermisos.pedirMicrofono(this)
         setupLockManagement(appBindings.lockScreenService(), appBindings.lockScreenEntryPoint())
         enableEdgeToEdge()
         setContent {
