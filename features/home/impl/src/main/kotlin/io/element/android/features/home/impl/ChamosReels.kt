@@ -173,6 +173,8 @@ internal suspend fun bajarVideoChamos(url: String, destino: java.io.File): Boole
         destino.parentFile?.mkdirs()
         val tmp = java.io.File(destino.path + ".part")
         val con = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+        // El servidor de Chamos rechaza las descargas sin la marca de la app.
+        if (url.startsWith("$URL_VIDEOS/")) ChamosMarca.marcar(con)
         con.connectTimeout = 20000
         con.readTimeout = 60000
         if (con.responseCode !in 200..299) return@withContext false
