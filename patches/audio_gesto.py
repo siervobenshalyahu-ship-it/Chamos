@@ -55,6 +55,12 @@ una("    val hapticFeedback = LocalHapticFeedback.current\n", '''    val hapticF
                 down.consume()
                 hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
                 eventoVoz.value.invoke(VoiceMessageRecorderEvent.Start)
+                // Primera vez: sale el aviso del permiso y no se sigue el gesto, para que la grabación no se envíe sola.
+                if (gestoContexto.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) !=
+                    android.content.pm.PackageManager.PERMISSION_GRANTED
+                ) {
+                    return@awaitEachGesture
+                }
                 val subir = 70.dp.toPx()
                 val izquierda = 110.dp.toPx()
                 var bloqueado = false
