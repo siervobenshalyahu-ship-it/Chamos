@@ -12,6 +12,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
@@ -54,6 +55,29 @@ fun AboutView(
             content = { Text("Código fuente de Chamos") },
             supportingContent = { Text("Chamos es software libre bajo licencia AGPL-3.0. Toca para ver el código.") },
             onClick = { abrir("https://github.com/siervobenshalyahu-ship-it/Chamos/tree/base-propia") }
+        )
+        // Chamos: huella oficial de la firma, para comprobar que la app es la oficial
+        val miHuella = remember { chamosHuellaDeEstaApp(context) }
+        val esOficial = miHuella == CHAMOS_HUELLA_OFICIAL
+        ListItem(
+            content = { Text(if (esOficial) "✅ Esta app es la oficial de Chamos" else "⚠️ Esta copia no es la oficial de Chamos") },
+            supportingContent = { Text("Huella SHA-256 de esta app:\n" + chamosConDosPuntos(miHuella ?: "no se pudo leer")) },
+        )
+        ListItem(
+            content = { Text("Huella oficial de Chamos (SHA-256)") },
+            supportingContent = {
+                Text(
+                    chamosConDosPuntos(CHAMOS_HUELLA_OFICIAL) +
+                        "\n\nTodas las apps oficiales de Chamos se firman con esta única huella. Toca para copiarla."
+                )
+            },
+            onClick = {
+                try {
+                    val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("Huella oficial de Chamos", chamosConDosPuntos(CHAMOS_HUELLA_OFICIAL)))
+                    android.widget.Toast.makeText(context, "Huella copiada", android.widget.Toast.LENGTH_SHORT).show()
+                } catch (e: Exception) { /* sin portapapeles */ }
+            },
         )
         // Créditos del equipo de Chamos
         ListItem(
@@ -118,4 +142,25 @@ internal fun AboutViewPreview(@PreviewParameter(AboutStatePreviewParam::class) s
         onOpenSourceLicensesClick = {},
         onBackClick = {},
     )
+}
+
+
+/** Huella SHA-256 de la única firma oficial de las apps de Chamos (minúsculas, sin dos puntos). */
+private const val CHAMOS_HUELLA_OFICIAL = "1aaccf431ac05a0e3d005ec8406b0e9bc776f35f3f3c42f4d888721de95e9926"
+
+private fun chamosConDosPuntos(h: String) = h.uppercase().chunked(2).joinToString(":")
+
+@Suppress("DEPRECATION")
+private fun chamosHuellaDeEstaApp(context: android.content.Context): String? = try {
+    val pm = context.packageManager
+    val firmas = if (android.os.Build.VERSION.SDK_INT >= 28) {
+        pm.getPackageInfo(context.packageName, android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES).signingInfo?.apkContentsSigners
+    } else {
+        pm.getPackageInfo(context.packageName, android.content.pm.PackageManager.GET_SIGNATURES).signatures
+    }
+    firmas?.firstOrNull()?.let { f ->
+        java.security.MessageDigest.getInstance("SHA-256").digest(f.toByteArray()).joinToString("") { "%02x".format(it) }
+    }
+} catch (e: Exception) {
+    null
 }
