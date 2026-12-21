@@ -154,7 +154,11 @@ private fun ChooseSelfVerificationModeButtons(
                         onClick = onUseRecoveryKey,
                     )
                 }
-                // Chamos: se quitó el botón "No puedes confirmar" (restablecer identidad).
+                TextButton(
+                    modifier = Modifier.fillMaxWidth(),
+                    text = stringResource(R.string.screen_identity_confirmation_cannot_confirm),
+                    onClick = onResetKey,
+                )
             }
         }
     }
