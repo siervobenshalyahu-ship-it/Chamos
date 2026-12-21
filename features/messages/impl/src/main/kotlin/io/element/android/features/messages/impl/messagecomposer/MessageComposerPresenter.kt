@@ -567,8 +567,9 @@ class MessageComposerPresenter(
             is MessageComposerMode.Attachment,
             is MessageComposerMode.Normal -> timelineController.invokeOnCurrentTimeline {
                 sendMessage(
-                    body = chamosTraducido ?: message.markdown,
-                    htmlBody = if (chamosTraducido != null) null else message.html,
+                    // Chamos: marca invisible al final para que otras apps de Chamos sepan que quien escribe usa Chamos.
+                    body = (chamosTraducido ?: message.markdown) + io.element.android.features.messages.impl.timeline.ChamosUnaVez.MARCA,
+                    htmlBody = if (chamosTraducido != null) null else message.html?.let { it + io.element.android.features.messages.impl.timeline.ChamosUnaVez.MARCA },
                     intentionalMentions = message.intentionalMentions
                 )
             }

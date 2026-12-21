@@ -46,6 +46,7 @@ import io.element.android.libraries.mediaupload.api.MediaOptimizationConfig
 import io.element.android.libraries.mediaupload.api.MediaOptimizationConfigProvider
 import io.element.android.libraries.mediaupload.api.MediaSenderFactory
 import io.element.android.libraries.mediaupload.api.MediaUploadInfo
+import io.element.android.libraries.matrix.api.room.activeRoomMembers
 import io.element.android.libraries.mediaupload.api.allFiles
 import io.element.android.libraries.preferences.api.store.VideoCompressionPreset
 import io.element.android.libraries.textcomposer.model.TextEditorState
@@ -75,6 +76,7 @@ class AttachmentsPreviewPresenter(
     @SessionCoroutineScope private val sessionCoroutineScope: CoroutineScope,
     private val dispatchers: CoroutineDispatchers,
     private val mediaOptimizationConfigProvider: MediaOptimizationConfigProvider,
+    private val room: io.element.android.libraries.matrix.api.room.JoinedRoom,
 ) : Presenter<AttachmentsPreviewState> {
     @AssistedFactory
     interface Factory {
@@ -229,6 +231,23 @@ class AttachmentsPreviewPresenter(
             when (event) {
                 is AttachmentsPreviewEvent.SendAttachment -> {
                     ongoingSendAttachmentJob.value = coroutineScope.launch {
+                        // Chamos: la foto de una sola vez solo funciona si todas las demás personas usan Chamos.
+                        if (io.element.android.features.messages.impl.timeline.ChamosUnaVez.activo.value) {
+                            val otros = room.membersStateFlow.value.activeRoomMembers().filter { it.userId != room.sessionId }
+                            if (otros.isEmpty() || otros.any { !io.element.android.features.messages.impl.timeline.ChamosUnaVez.usaChamos(it.userId.value) }) {
+                                io.element.android.features.messages.impl.timeline.ChamosUnaVez.bloqueo.value = {
+                                    sessionCoroutineScope.launch(dispatchers.io) {
+                                        room.liveTimeline.sendMessage(
+                                            body = "📸 Te quise enviar una foto de una sola vez, pero esa función solo está disponible en la app Chamos. " +
+                                                "Descárgala gratis aquí: https://chamos.pages.dev/",
+                                            htmlBody = null,
+                                            intentionalMentions = emptyList(),
+                                        )
+                                    }
+                                }
+                                return@launch
+                            }
+                        }
                         if (preprocessMediaJob?.isActive != true && sendActionState.value !is SendActionState.Sending.ReadyToUpload) {
                             val configs = mediaOptimizationSelectorStates.map {
                                 MediaOptimizationConfig(

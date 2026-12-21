@@ -57,6 +57,25 @@ import kotlinx.coroutines.delay
  */
 object ChamosUnaVez {
     const val PREFIJO = "chamos_una_vez_"
+
+    /** Marca invisible que Chamos agrega al final de sus textos. */
+    const val MARCA = "\u2063\u2064"
+    private const val CLAVE_CHAMOS = "usuarios_chamos"
+    private val _usuariosChamos = mutableStateOf<Set<String>>(emptySet())
+
+    /** Personas de las que ya se sabe que usan Chamos (escribieron con la marca o enviaron stickers o fotos de Chamos). */
+    fun usaChamos(userId: String) = userId in _usuariosChamos.value
+
+    private fun recordarChamos(context: Context, userId: String) {
+        init(context)
+        if (userId in _usuariosChamos.value) return
+        val nuevo = (_usuariosChamos.value + userId).toList().takeLast(5000).toSet()
+        _usuariosChamos.value = nuevo
+        prefs?.edit()?.putStringSet(CLAVE_CHAMOS, nuevo)?.apply()
+    }
+
+    /** Si no es null, la pantalla de enviar foto muestra el aviso de que esa función solo funciona con Chamos. Es la acción de "Enviar aviso". */
+    val bloqueo = mutableStateOf<(() -> Unit)?>(null)
     const val SEGUNDOS = 5
     private const val ARCHIVO = "chamos_una_vez"
     private const val CLAVE = "vistos"
@@ -79,6 +98,7 @@ object ChamosUnaVez {
         prefs = p
         _vistos.value = p.getStringSet(CLAVE, emptySet()).orEmpty().toSet()
         _mias.value = p.getStringSet("mias", emptySet()).orEmpty().toSet()
+        _usuariosChamos.value = p.getStringSet(CLAVE_CHAMOS, emptySet()).orEmpty().toSet()
     }
 
     /** Reacción que manda quien abre la foto, para que la persona que la envió se entere. */
@@ -91,9 +111,15 @@ object ChamosUnaVez {
     fun escanear(context: Context, items: List<io.element.android.features.messages.impl.timeline.model.TimelineItem>) {
         init(context)
         for (e in items) {
-            if (e !is io.element.android.features.messages.impl.timeline.model.TimelineItem.Event || !e.isMine) continue
-            val id = e.eventId?.value ?: continue
+            if (e !is io.element.android.features.messages.impl.timeline.model.TimelineItem.Event) continue
             val c = e.content
+            if (!e.isMine) {
+                val chamos = (c is io.element.android.features.messages.impl.timeline.model.event.TimelineItemTextBasedContent && c.body.endsWith(MARCA)) ||
+                    (c is TimelineItemImageContent && (c.filename.startsWith("s_") || esUnaVez(c.filename)))
+                if (chamos) recordarChamos(context, e.senderId.value)
+                continue
+            }
+            val id = e.eventId?.value ?: continue
             if (c is TimelineItemImageContent && esUnaVez(c.filename)) {
                 if (id !in _mias.value) registrarMia(context, id)
                 if (e.reactionsState.reactions.any { it.key == REACCION_VISTA } && id !in _vistos.value) marcarVista(context, id)

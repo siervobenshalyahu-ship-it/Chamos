@@ -376,6 +376,33 @@ private fun AttachmentPreviewContent(
             }
         }
 
+        val bloqueo by io.element.android.features.messages.impl.timeline.ChamosUnaVez.bloqueo
+        if (bloqueo != null) {
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { io.element.android.features.messages.impl.timeline.ChamosUnaVez.bloqueo.value = null },
+                containerColor = ElementTheme.colors.bgCanvasDefault,
+                title = { Text("La foto de una sola vez solo funciona con Chamos") },
+                text = {
+                    Text(
+                        "No puedo confirmar que la otra persona use Chamos. Con Element X, Element clásico u otra app de Matrix la foto se vería normal y quedaría guardada. " +
+                            "No se envió la foto. Puedes avisarle a esa persona que descargue Chamos.",
+                        color = ElementTheme.colors.textSecondary,
+                    )
+                },
+                confirmButton = {
+                    androidx.compose.material3.TextButton(onClick = {
+                        bloqueo?.invoke()
+                        io.element.android.features.messages.impl.timeline.ChamosUnaVez.bloqueo.value = null
+                    }) { Text("Enviar aviso", color = ElementTheme.colors.textPrimary) }
+                },
+                dismissButton = {
+                    androidx.compose.material3.TextButton(onClick = { io.element.android.features.messages.impl.timeline.ChamosUnaVez.bloqueo.value = null }) {
+                        Text("Cancelar", color = ElementTheme.colors.textSecondary)
+                    }
+                },
+            )
+        }
+
         AttachmentsPreviewBottomActions(
             state = state,
             onSendClick = onSendClick,
