@@ -25,6 +25,7 @@ sealed interface MessagesEvent {
     data object MarkAsFullyReadAndExit : MessagesEvent
     data object ConfirmSelectionAction : MessagesEvent
     data object DeleteSelectionForMe : MessagesEvent
+    data object DeleteOneForMe : MessagesEvent
     data object DeleteSelectionForEveryone : MessagesEvent
 }
 

@@ -72,6 +72,7 @@ import io.element.android.libraries.designsystem.components.avatar.AvatarData
 import io.element.android.libraries.designsystem.components.avatar.AvatarSize
 import io.element.android.libraries.designsystem.utils.snackbar.SnackbarDispatcher
 import io.element.android.libraries.designsystem.utils.snackbar.SnackbarMessage
+import io.element.android.libraries.matrix.api.core.EventId
 import io.element.android.libraries.designsystem.utils.snackbar.collectSnackbarMessageAsState
 import io.element.android.libraries.di.annotations.SessionCoroutineScope
 import io.element.android.libraries.emoji.api.recentemojis.AddRecentEmoji
@@ -265,6 +266,7 @@ class MessagesPresenter(
                         timelineState = timelineState,
                         timelineProtectionState = timelineProtectionState,
                         redactEventAction = redactEventAction,
+                        paraTodos = puedeBorrarParaTodos(event.event),
                     )
                 }
                 is MessagesEvent.ConfirmSelectionAction -> {
@@ -289,16 +291,20 @@ class MessagesPresenter(
                     val confirming = redactEventAction.value as? MessagesState.ConfirmingRedaction
                     redactEventAction.value = AsyncAction.Uninitialized
                     if (confirming != null) {
-                        localCoroutineScope.launch {
-                            redact(confirming.eventId.toEventOrTransactionId(), event.reason?.takeIf { it.isNotBlank() })
-                        }
+                        // Chamos: se oculta ya y se borra del servidor a los 5 s, para dar tiempo a "Deshacer".
+                        chamosBorrarParaTodos(localCoroutineScope, listOf(confirming.eventId), chamosContext)
                     }
+                }
+                MessagesEvent.DeleteOneForMe -> {
+                    val confirming = redactEventAction.value as? MessagesState.ConfirmingRedaction
+                    redactEventAction.value = AsyncAction.Uninitialized
+                    if (confirming != null) chamosBorrarParaMi(listOf(confirming.eventId.value), chamosContext)
                 }
                 MessagesEvent.DeleteSelectionForMe -> {
                     val confirming = redactEventAction.value as? MessagesState.ConfirmingSelectionDeletion
                     redactEventAction.value = AsyncAction.Uninitialized
                     if (confirming != null) {
-                        ChamosOcultos.ocultar(chamosContext, confirming.eventIds.map { it.value })
+                        chamosBorrarParaMi(confirming.eventIds.map { it.value }, chamosContext)
                         timelineState.eventSink(TimelineEvent.ExitSelectionMode)
                     }
                 }
@@ -309,19 +315,11 @@ class MessagesPresenter(
                         val porId = timelineState.timelineItems.filterIsInstance<TimelineItem.Event>().associateBy { it.eventId }
                         val ids = confirming.eventIds
                         timelineState.eventSink(TimelineEvent.ExitSelectionMode)
-                        localCoroutineScope.launch {
-                            val soloParaMi = mutableListOf<String>()
-                            ids.forEach { id ->
-                                val e = porId[id]
-                                if (e != null && puedeBorrarParaTodos(e)) {
-                                    redact(id.toEventOrTransactionId(), null)
-                                } else {
-                                    soloParaMi.add(id.value)
-                                }
-                            }
-                            // Los mensajes de otras personas, si no tienes permiso para borrarlos del servidor, se ocultan solo en tu teléfono.
-                            if (soloParaMi.isNotEmpty()) ChamosOcultos.ocultar(chamosContext, soloParaMi)
-                        }
+                        val remotos = ids.filter { id -> porId[id]?.let { puedeBorrarParaTodos(it) } == true }
+                        // Los mensajes de otras personas, si no tienes permiso para borrarlos del servidor, se ocultan solo en tu teléfono.
+                        val soloParaMi = ids.filter { it !in remotos }.map { it.value }
+                        if (soloParaMi.isNotEmpty()) ChamosOcultos.ocultar(chamosContext, soloParaMi)
+                        if (remotos.isNotEmpty()) chamosBorrarParaTodos(localCoroutineScope, remotos, chamosContext)
                     }
                 }
                 MessagesEvent.CancelRedact -> {
@@ -445,12 +443,13 @@ class MessagesPresenter(
         enableTextFormatting: Boolean,
         timelineState: TimelineState,
         redactEventAction: MutableState<AsyncAction<Unit>>,
+        paraTodos: Boolean = true,
     ) = launch {
         when (action) {
             TimelineItemAction.CopyText -> handleCopyContents(targetEvent)
             TimelineItemAction.CopyCaption -> handleCopyCaption(targetEvent)
             TimelineItemAction.CopyLink -> handleCopyLink(targetEvent)
-            TimelineItemAction.Redact -> handleActionRedact(targetEvent, redactEventAction)
+            TimelineItemAction.Redact -> handleActionRedact(targetEvent, redactEventAction, paraTodos)
             TimelineItemAction.Edit,
             TimelineItemAction.EditPoll -> handleActionEdit(targetEvent, composerState, enableTextFormatting)
             TimelineItemAction.AddCaption -> handleActionAddCaption(targetEvent, composerState)
@@ -582,13 +581,45 @@ class MessagesPresenter(
         )
     }
 
-    private suspend fun handleActionRedact(event: TimelineItem.Event, redactEventAction: MutableState<AsyncAction<Unit>>) {
+    /** Chamos: "Eliminar para mí" con aviso para deshacer. */
+    private fun chamosBorrarParaMi(ids: List<String>, context: android.content.Context) {
+        ChamosOcultos.ocultar(context, ids)
+        snackbarDispatcher.post(
+            SnackbarMessage(
+                messageResId = R.string.chamos_mensaje_eliminado,
+                actionResId = R.string.chamos_deshacer,
+                action = { ChamosOcultos.mostrar(context, ids) },
+            )
+        )
+    }
+
+    /** Chamos: "Eliminar para todos": se oculta de inmediato y se borra del servidor a los 5 s, salvo que se toque Deshacer. */
+    private fun chamosBorrarParaTodos(scope: CoroutineScope, ids: List<EventId>, context: android.content.Context) {
+        val textos = ids.map { it.value }
+        ChamosOcultos.ocultar(context, textos)
+        val trabajo = scope.launch {
+            kotlinx.coroutines.delay(5_000)
+            ids.forEach { redact(it.toEventOrTransactionId(), null) }
+        }
+        snackbarDispatcher.post(
+            SnackbarMessage(
+                messageResId = R.string.chamos_mensaje_eliminado,
+                actionResId = R.string.chamos_deshacer,
+                action = {
+                    trabajo.cancel()
+                    ChamosOcultos.mostrar(context, textos)
+                },
+            )
+        )
+    }
+
+    private suspend fun handleActionRedact(event: TimelineItem.Event, redactEventAction: MutableState<AsyncAction<Unit>>, paraTodos: Boolean = true) {
         val eventId = event.eventId
         if (eventId == null) {
             // The message (or its edit/redaction) was never sent, just remove it from the send queue.
             handleActionAbortSend(event)
         } else {
-            redactEventAction.value = MessagesState.ConfirmingRedaction(eventId)
+            redactEventAction.value = MessagesState.ConfirmingRedaction(eventId, paraTodos)
         }
     }
 

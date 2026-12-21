@@ -82,6 +82,7 @@ data class MessagesState(
     /** The user asked to remove [eventId] and has to confirm, optionally giving a reason. */
     data class ConfirmingRedaction(
         val eventId: EventId,
+        val paraTodos: Boolean = true,
     ) : AsyncAction.Confirming
 }
 

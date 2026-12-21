@@ -246,7 +246,8 @@ class DefaultActionListPresenter(
             if (!timelineItem.isMine) {
                 add(TimelineItemAction.ReportContent)
             }
-            if (canRedact) {
+            // Chamos: siempre se puede "eliminar para mí" un mensaje del servidor, aunque no se pueda borrar para todos.
+            if (canRedact || timelineItem.isRemote) {
                 add(TimelineItemAction.Redact)
             }
         }

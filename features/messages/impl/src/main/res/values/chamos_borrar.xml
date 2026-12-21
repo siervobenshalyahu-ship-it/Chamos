@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chamos_mensaje_eliminado">Mensaje eliminado</string>
+    <string name="chamos_deshacer">Deshacer</string>
+</resources>

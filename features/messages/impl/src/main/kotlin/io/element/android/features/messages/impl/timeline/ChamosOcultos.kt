@@ -24,6 +24,14 @@ object ChamosOcultos {
         _ids.value = p.getStringSet(CLAVE, emptySet()).orEmpty().toSet()
     }
 
+    /** Deshacer: vuelve a mostrar los mensajes. */
+    fun mostrar(context: Context, eventIds: Collection<String>) {
+        init(context)
+        val nuevo = _ids.value - eventIds.toSet()
+        _ids.value = nuevo
+        prefs?.edit()?.putStringSet(CLAVE, nuevo)?.apply()
+    }
+
     fun ocultar(context: Context, eventIds: Collection<String>) {
         init(context)
         val nuevo = (_ids.value + eventIds).toList().takeLast(MAXIMO).toSet()
