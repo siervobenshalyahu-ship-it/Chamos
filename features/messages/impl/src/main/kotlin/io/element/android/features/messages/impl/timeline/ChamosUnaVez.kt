@@ -9,8 +9,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -98,28 +103,41 @@ fun ChamosFotoUnaVez(
     var abierta by remember { mutableStateOf(false) }
     val puedeAbrir = !esMio && !vista && eventId != null
     val texto = when {
-        esMio -> "📸 Foto de una sola vez\nEnviada"
+        esMio -> "📸 Foto de una vez\nEnviada"
         vista -> "📸 Foto vista\nYa no se puede abrir"
-        eventId == null -> "📸 Foto de una sola vez\nCargando…"
-        else -> "📸 Foto de una sola vez\nToca para abrirla (${ChamosUnaVez.SEGUNDOS} s)"
+        eventId == null -> "📸 Foto de una vez\nEnviando…"
+        else -> "📸 Toca para abrir\n${ChamosUnaVez.SEGUNDOS} s, una sola vez"
     }
-    Box(
-        modifier = modifier
-            .padding(4.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(Color(0xFF1B1530))
-            .then(if (puedeAbrir) Modifier.clickable { abierta = true } else Modifier)
-            .fillMaxWidth()
-            .height(120.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = texto,
-            color = if (puedeAbrir) Color(0xFF39FF14) else Color(0xFF9AA5B1),
-            fontSize = 15.sp,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(12.dp),
-        )
+    // Aro de neón: violeta mientras está cerrada (enviada), azul cuando ya se abrió.
+    val colorAro = if (vista) Color(0xFF2E9BFF) else Color(0xFFB04DFF)
+    Box(modifier = modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier
+                .size(132.dp)
+                .drawBehind {
+                    val pintura = android.graphics.Paint().apply {
+                        isAntiAlias = true
+                        style = android.graphics.Paint.Style.STROKE
+                        strokeWidth = 5.dp.toPx()
+                        color = colorAro.toArgb()
+                        setShadowLayer(18.dp.toPx(), 0f, 0f, colorAro.toArgb())
+                    }
+                    drawIntoCanvas { it.nativeCanvas.drawCircle(size.width / 2, size.height / 2, size.minDimension / 2 - 10.dp.toPx(), pintura) }
+                }
+                .padding(10.dp)
+                .clip(CircleShape)
+                .background(Color(0xFF1B1530))
+                .then(if (puedeAbrir) Modifier.clickable { abierta = true } else Modifier),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = texto,
+                color = if (puedeAbrir) Color(0xFF39FF14) else Color(0xFFB8C0CC),
+                fontSize = 12.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(10.dp),
+            )
+        }
     }
     if (abierta && eventId != null) {
         ChamosVisorUnaVez(
