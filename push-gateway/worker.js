@@ -1595,7 +1595,7 @@ const APPS_WEB = {
   juegos: { url: "https://github.com/siervobenshalyahu-ship-it/Chamos/releases/download/juegos-mesas-ultimo/juegos-de-mesas-venezolanos.apk", archivo: "Juegos-de-mesas-venezolanos.apk" },
   calendarios: { url: "https://github.com/siervobenshalyahu-ship-it/Chamos/releases/download/calendarios-ultimo/Calendarios.apk", archivo: "Calendarios.apk" },
   litoscopio: { url: "https://github.com/siervobenshalyahu-ship-it/Chamos/releases/download/litoscopio-ultimo/Litoscopio.apk", archivo: "Litoscopio.apk" },
-  restaurador: { url: "https://github.com/siervobenshalyahu-ship-it/recuperador-de-estados-y-mensajes-/releases/download/restaurador-ultimo/restaurar-estados.apk", archivo: "Chamos-Restaurador.apk" },
+  restaurador: { url: "https://github.com/siervobenshalyahu-ship-it/recuperador-de-estados-y-mensajes-/releases/download/restaurador-ultimo/restaurar-estados.apk", archivo: "Guarda-Estados.apk" },
 };
 const _hexW = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 async function webFirma(env, texto) {
