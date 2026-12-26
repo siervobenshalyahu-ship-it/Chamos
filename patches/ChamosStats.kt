@@ -20,8 +20,8 @@ object ChamosStats {
 
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences("chamos_stats", Context.MODE_PRIVATE)
 
-    /** null = aún no ha decidido. */
-    fun decision(c: Context): Boolean? = prefs(c).takeIf { it.contains("ok") }?.getBoolean("ok", false)
+    /** El aviso se acepta al registrarse en la página; la app no pregunta de nuevo (true salvo que alguien lo haya rechazado antes). */
+    fun decision(c: Context): Boolean? = prefs(c).takeIf { it.contains("ok") }?.getBoolean("ok", true) ?: true
 
     fun decidir(c: Context, acepta: Boolean) {
         prefs(c).edit().putBoolean("ok", acepta).apply()

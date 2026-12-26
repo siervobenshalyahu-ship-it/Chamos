@@ -618,25 +618,7 @@ fun ChamosEstadosRow(
         val id = state?.yoId.orEmpty()
         if (decisionStats == true && id.startsWith("@")) ChamosStats.reportar(contexto, id, state?.yoNombre)
     }
-    if (decisionStats == null && state != null) {
-        AlertDialog(
-            onDismissRequest = {},
-            title = { Text("Tu privacidad") },
-            text = {
-                Text(
-                    "Chamos guarda tu usuario, tu nombre, la versión de la app, el modelo de tu teléfono y tu dirección IP " +
-                        "para saber cuántas personas usan la app y mejorarla. " +
-                        "Nunca guarda tus mensajes, contraseñas ni claves.",
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { ChamosStats.decidir(contexto, true); decisionStats = true }) { Text("Aceptar") }
-            },
-            dismissButton = {
-                TextButton(onClick = { ChamosStats.decidir(contexto, false); decisionStats = false }) { Text("No, gracias") }
-            },
-        )
-    }
+    // El aviso de datos se acepta al registrarse en la página; la app ya no muestra otro.
 
     val propiosConEntradas = state?.propio?.takeIf { it.entradas.isNotEmpty() }
     val reproducibles = listOfNotNull(propiosConEntradas) + state?.otros.orEmpty()
