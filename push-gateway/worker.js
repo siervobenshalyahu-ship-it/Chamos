@@ -1597,6 +1597,7 @@ const APPS_WEB = {
   oficina: { url: "https://github.com/siervobenshalyahu-ship-it/chamos-conversor-de-documentos-/releases/latest/download/Chamos-oficina.apk", archivo: "Chamos-Herramientas-de-Oficina.apk" },
   litoscopio: { url: "https://github.com/siervobenshalyahu-ship-it/Chamos/releases/download/litoscopio-ultimo/Litoscopio.apk", archivo: "Litoscopio.apk" },
   restaurador: { url: "https://github.com/siervobenshalyahu-ship-it/recuperador-de-estados-y-mensajes-/releases/download/restaurador-ultimo/restaurar-estados.apk", archivo: "Guarda-Estados.apk" },
+  mensajes: { url: "https://chamos.pages.dev/descargas/mensajes-5d1c8e7a42b9f036.apk", archivo: "Chamos-Guardar-WhatsApp.apk" },
 };
 const _hexW = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 async function webFirma(env, texto) {
