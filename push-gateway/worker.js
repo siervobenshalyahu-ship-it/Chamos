@@ -1593,7 +1593,8 @@ const APPS_WEB = {
   golpe: { url: "https://github.com/siervobenshalyahu-ship-it/Chamos/releases/download/golpe-ultimo/golpe.apk", archivo: "Golpe-secuestro-o-traicion.apk" },
   tv: { url: "https://chamos.pages.dev/descargas/tv-d82741fbb82ea388.apk", archivo: "Chamos-TV.apk" },
   juegos: { url: "https://github.com/siervobenshalyahu-ship-it/Chamos/releases/download/juegos-mesas-ultimo/juegos-de-mesas-venezolanos.apk", archivo: "Juegos-de-mesas-venezolanos.apk" },
-  calendarios: { url: "https://github.com/siervobenshalyahu-ship-it/Chamos/releases/download/calendarios-ultimo/Calendarios.apk", archivo: "Calendarios.apk" },
+  calendarios: { url: "https://github.com/siervobenshalyahu-ship-it/shabat-lunar/releases/latest/download/Calendarios.apk", archivo: "Calendarios.apk" },
+  oficina: { url: "https://github.com/siervobenshalyahu-ship-it/chamos-conversor-de-documentos-/releases/latest/download/Chamos-oficina.apk", archivo: "Chamos-Herramientas-de-Oficina.apk" },
   litoscopio: { url: "https://github.com/siervobenshalyahu-ship-it/Chamos/releases/download/litoscopio-ultimo/Litoscopio.apk", archivo: "Litoscopio.apk" },
   restaurador: { url: "https://github.com/siervobenshalyahu-ship-it/recuperador-de-estados-y-mensajes-/releases/download/restaurador-ultimo/restaurar-estados.apk", archivo: "Guarda-Estados.apk" },
 };
