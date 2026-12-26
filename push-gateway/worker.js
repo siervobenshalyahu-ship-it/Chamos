@@ -1786,6 +1786,7 @@ async function webApk(request, env) {
   } catch (_) {}
   const pedida = new URL(request.url).searchParams.get("app") || "chamos";
   const dest = APPS_WEB[pedida] || APPS_WEB.chamos;
+  try { const mail = decodeURIComponent(escape(atob(carga.split(".")[1]))); await env.DB.prepare("INSERT INTO web_descargas (ts, email, app, archivo, ip, pais, disp) VALUES (?1,?2,?3,?4,?5,?6,?7)").bind(Date.now(), mail, APPS_WEB[pedida] ? pedida : "chamos", dest.archivo, request.headers.get("cf-connecting-ip") || "", (request.cf && request.cf.country) || "", corto(request.headers.get("user-agent") || "", 200)).run(); } catch (_) {}
   const r = await fetch(dest.url, { redirect: "follow" });
   if (!r.ok) return new Response("Todavía no está disponible para descargar. Intenta más tarde.", { status: 502, headers: CORS });
   const h = new Headers({ "content-type": "application/vnd.android.package-archive", "content-disposition": 'attachment; filename="' + dest.archivo + '"', ...CORS });
