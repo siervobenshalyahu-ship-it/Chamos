@@ -129,6 +129,7 @@ ul.clean li{margin:3px 0}
 .howto ul{font-size:.87rem}
 .foto{margin:0;display:flex;flex-direction:column;gap:3px}
 .foto img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:var(--soft);max-width:100%}
+.galeria{display:flex;gap:6px;overflow-x:auto}.galeria img{width:64px;height:64px;aspect-ratio:1;object-fit:cover;border-radius:6px;flex:none;cursor:pointer;background:var(--soft)}
 .foto figcaption{font-size:.7rem;text-align:right}
 .foto figcaption a{color:var(--muted)}
 .card .hd svg{flex:none;width:84px;height:84px;border-radius:8px;background:var(--soft)}
@@ -763,8 +764,12 @@ function scoreMin(m){let s=0,n=0;
   if(T.density){n++;const d=m.sg<3?"light":m.sg<=5?"medium":"heavy";if(d===T.density)s++;else if(Math.abs(["light","medium","heavy"].indexOf(d)-["light","medium","heavy"].indexOf(T.density))===1&&(Math.abs(m.sg-3)<.3||Math.abs(m.sg-5)<.4))s+=.5}
   if(T.smell){n++;if((m.smell||"none")===T.smell)s++}
   return n?s/n:0}
+function credFoto(fig,f){
+  if(f.extra&&f.extra.length){const g=h("div",{class:"galeria"});f.extra.forEach(u=>g.append(h("img",{src:u,alt:"",loading:"lazy",onclick:()=>{const m=fig.querySelector("img");if(m){const a=m.getAttribute("src");m.setAttribute("src",u);g.querySelectorAll("img").forEach(x=>{if(x.getAttribute("src")===u)x.setAttribute("src",a)})}},onerror:e=>e.target.remove()})));fig.append(g)}
+  if(f.propia)fig.append(h("figcaption",null,"Fotos de la colección de Chamos"));
+  else if(f.credito)fig.append(h("figcaption",null,h("a",{href:f.credito,target:"_blank",rel:"noopener",text:"Foto: Wikimedia Commons"})))}
 const foto=id=>{const f=window.FOTOS&&window.FOTOS[id];return f&&f.src?f:null};
-function fotoEl(m){const f=foto(m.id);if(!f)return null;const fig=h("figure",{class:"foto"},h("img",{src:f.src,alt:nm(m),loading:"lazy",onerror:e=>{fig.remove()}}));if(f.credito)fig.append(h("figcaption",null,h("a",{href:f.credito,target:"_blank",rel:"noopener",text:"Foto: Wikimedia Commons"})));return fig}
+function fotoEl(m){const f=foto(m.id);if(!f)return null;const fig=h("figure",{class:"foto"},h("img",{src:f.src,alt:nm(m),loading:"lazy",onerror:e=>{fig.remove()}}));credFoto(fig,f);return fig}
 function minCard(m,score){
   const c=h("div",{class:"panel card"});const fe=fotoEl(m);if(fe)c.append(fe);
   c.append(h("div",{class:"hd"},svgEl(m),h("div",null,h("div",{class:"nm",text:nm(m)}),h("div",{class:"fx",text:m.fx}),score!=null?h("div",{class:"score",text:Math.round(score*100)+"% "+t("match")}):null)));
@@ -844,7 +849,7 @@ function rockSvg(r){
   return`<svg viewBox="0 0 100 100" role="img" aria-label="${r.names[1]}"><defs><clipPath id="${clip}"><path d="M8 60 Q4 30 26 18 Q50 6 76 16 Q96 28 92 58 Q88 86 60 92 Q24 96 8 60Z"/></clipPath></defs><g clip-path="url(#${clip})">${s}</g><path d="M8 60 Q4 30 26 18 Q50 6 76 16 Q96 28 92 58 Q88 86 60 92 Q24 96 8 60Z" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1"/></svg>`}
 const rnm=r=>r.names[LI[lang]]||r.names[1];
 function rockCard(r){
-  const c=h("div",{class:"panel card"});const rf=foto("r_"+r.id);if(rf){const fig=h("figure",{class:"foto"},h("img",{src:rf.src,alt:rnm(r),loading:"lazy",onerror:()=>fig.remove()}));if(rf.credito)fig.append(h("figcaption",null,h("a",{href:rf.credito,target:"_blank",rel:"noopener",text:"Foto: Wikimedia Commons"})));c.append(fig)}const tpl=document.createElement("template");tpl.innerHTML=rockSvg(r);
+  const c=h("div",{class:"panel card"});const rf=foto("r_"+r.id);if(rf){const fig=h("figure",{class:"foto"},h("img",{src:rf.src,alt:rnm(r),loading:"lazy",onerror:()=>fig.remove()}));credFoto(fig,rf);c.append(fig)}const tpl=document.createElement("template");tpl.innerHTML=rockSvg(r);
   c.append(h("div",{class:"hd"},tpl.content.firstElementChild,h("div",null,h("div",{class:"nm",text:rnm(r)}),h("div",{class:"fx",text:t("o_"+r.type)}))));
   const tones=h("div",{class:"chips"});r.co.forEach(k=>tones.append(h("span",{class:"badge",style:"display:inline-flex;gap:5px;align-items:center"},h("span",{class:"sw",style:"background:"+COL[k]}),t("c_"+k))));
   c.append(h("dl",{class:"props"},h("dt",{text:t("tones")}),h("dd",null,tones)));

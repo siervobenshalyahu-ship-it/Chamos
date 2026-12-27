@@ -56,6 +56,31 @@ def get(url):
             time.sleep(2 + intento * 3)
     raise ultimo
 
+def propias(dest, datos):
+    """Fotos aportadas por el autor (carpeta fotos_propias): <id>.jpg es la principal y <id>_2.jpg, <id>_3.jpg... van en la galeria.
+    Tienen prioridad sobre las de Wikimedia."""
+    import shutil
+    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fotos_propias")
+    if not os.path.isdir(src):
+        return
+    carpeta = os.path.join(dest, "fotos")
+    os.makedirs(carpeta, exist_ok=True)
+    grupos = {}
+    for nombre in sorted(os.listdir(src)):
+        base, ext = os.path.splitext(nombre)
+        if ext.lower() not in (".jpg", ".jpeg", ".png", ".webp"):
+            continue
+        mid = re.sub(r"_\d+$", "", base)
+        grupos.setdefault(mid, []).append(nombre)
+    for mid, nombres in grupos.items():
+        nombres.sort(key=lambda n: (os.path.splitext(n)[0] != mid, n))
+        rutas = []
+        for n in nombres:
+            shutil.copyfile(os.path.join(src, n), os.path.join(carpeta, "p_" + n))
+            rutas.append("fotos/p_" + n)
+        datos[mid] = {"src": rutas[0], "extra": rutas[1:], "credito": "", "propia": True}
+        print("propias:", mid, len(rutas))
+
 def main(dest):
     carpeta = os.path.join(dest, "fotos")
     os.makedirs(carpeta, exist_ok=True)
@@ -84,6 +109,7 @@ def main(dest):
             time.sleep(1.2)
         except Exception as e:
             print("error:", mid, e)
+    propias(dest, datos)
     with open(os.path.join(dest, "fotos.js"), "w", encoding="utf-8") as f:
         f.write("window.FOTOS=" + json.dumps(datos, ensure_ascii=False) + ";\n")
     print("fotos:", len(datos), "de", len(TITULOS))
