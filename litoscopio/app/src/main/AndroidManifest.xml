@@ -6,7 +6,7 @@
   </queries>
   <application
       android:label="@string/app_name"
-      android:icon="@drawable/sello_benshalyahu"
+      android:icon="@drawable/icono_piedras"
       android:roundIcon="@drawable/sello_benshalyahu"
       android:theme="@style/AppTheme"
       android:supportsRtl="true">
