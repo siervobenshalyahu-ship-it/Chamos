@@ -114,6 +114,7 @@ ul.clean li{margin:3px 0}
 .test .need b{color:var(--ink);font-weight:500}
 .test details summary{cursor:pointer;font-size:.85rem;color:var(--accent);font-weight:500}
 .test details p{margin:6px 0 0;font-size:.88rem}
+.rsec-t{font-size:1.35rem;margin:6px 0 2px;color:var(--accent)}.rsec-s{font-size:1.02rem;margin:18px 0 6px;padding:6px 10px;border-left:4px solid var(--accent);background:var(--panel,rgba(128,128,128,.12));border-radius:4px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:5px 11px;font-size:.84rem;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -868,7 +869,10 @@ function renderCatalog(){
   document.getElementById("catLead").textContent=t(catMode==="rock"?"rock_sub":"cat_sub");
   if(catMode==="rock"){const q0=norm(document.getElementById("catSearch").value);const box0=document.getElementById("catalog");box0.replaceChildren();
     [["all","all"],["ign","o_ign"],["sed","o_sed"],["met","o_met"]].forEach(([k,l])=>f.append(h("button",{class:"chip",type:"button","aria-pressed":catFilter===k?"true":"false",onclick:()=>{catFilter=k;renderCatalog()}},t(l))));
-    ROCKS.filter(r=>(catFilter==="all"||r.type===catFilter||!["all","ign","sed","met"].includes(catFilter))&&(!q0||r.names.some(n=>norm(n).includes(q0)))).sort((a,b)=>rnm(a).localeCompare(rnm(b),lang)).forEach(r=>box0.append(rockCard(r)));return}
+    const rl=ROCKS.filter(r=>(catFilter==="all"||r.type===catFilter||!["all","ign","sed","met"].includes(catFilter))&&(!q0||r.names.some(n=>norm(n).includes(q0)))).sort((a,b)=>rnm(a).localeCompare(rnm(b),lang));
+    box0.append(h("h2",{class:"rsec-t",text:t("cat_rock")}));
+    [["ign","o_ign"],["sed","o_sed"],["met","o_met"]].forEach(([k,l])=>{const g=rl.filter(r=>r.type===k);if(!g.length)return;
+      box0.append(h("h3",{class:"rsec-s",text:t(l)+" ("+g.length+")"}));g.forEach(r=>box0.append(rockCard(r)))});return}
   [["all","all"],["ore","f_ore"],["gem","f_gem"],["toxic","f_toxic"],["ign","o_ign"],["sed","o_sed"],["met","o_met"],["vein","o_vein"]].forEach(([k,l])=>f.append(h("button",{class:"chip",type:"button","aria-pressed":catFilter===k?"true":"false",onclick:()=>{catFilter=k;renderCatalog()}},t(l).split(":")[0])));
   const q=(document.getElementById("catSearch").value||"").trim().toLowerCase();
   const box=document.getElementById("catalog");box.replaceChildren();
