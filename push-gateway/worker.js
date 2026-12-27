@@ -1595,7 +1595,7 @@ const APPS_WEB = {
   juegos: { url: "https://github.com/siervobenshalyahu-ship-it/Chamos/releases/download/juegos-mesas-ultimo/juegos-de-mesas-venezolanos.apk", archivo: "Juegos-de-mesas-venezolanos.apk" },
   calendarios: { url: "https://github.com/siervobenshalyahu-ship-it/shabat-lunar/releases/latest/download/Calendarios.apk", archivo: "Calendarios.apk" },
   oficina: { url: "https://github.com/siervobenshalyahu-ship-it/chamos-conversor-de-documentos-/releases/latest/download/Chamos-oficina.apk", archivo: "Chamos-Herramientas-de-Oficina.apk" },
-  litoscopio: { url: "https://github.com/siervobenshalyahu-ship-it/Chamos/releases/download/litoscopio-ultimo/Litoscopio.apk", archivo: "Litoscopio.apk" },
+  litoscopio: { url: "https://github.com/siervobenshalyahu-ship-it/Chamos/releases/download/litoscopio-ultimo/Litoscopio.apk", archivo: "Analizador-de-piedras-preciosas.apk" },
   restaurador: { url: "https://github.com/siervobenshalyahu-ship-it/recuperador-de-estados-y-mensajes-/releases/download/restaurador-ultimo/restaurar-estados.apk", archivo: "Chamos-guardado-de-estados.apk" },
   // Guardar Chamos/WhatsApp: descarga pausada (Play Protect la bloquea). Para reactivarla, quitar los // de la línea siguiente.
   // mensajes: { url: "https://chamos.pages.dev/descargas/mensajes-5d1c8e7a42b9f036.apk", archivo: "Guardar-Chamos-WhatsApp.apk" },
