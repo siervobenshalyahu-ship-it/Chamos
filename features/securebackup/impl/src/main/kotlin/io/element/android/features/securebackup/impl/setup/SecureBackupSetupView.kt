@@ -170,6 +170,7 @@ private fun CambiarClave(state: SecureBackupSetupState) {
     val pinNuevo = nueva.length == 6 && nueva.all { it.isDigit() }
     val valida = pinNuevo || nueva.length >= 8
     val igual = nueva == repetir
+    var aviso by remember { mutableStateOf<String?>(null) }
     Column(modifier = Modifier.fillMaxWidth().padding(top = 32.dp)) {
         Text(text = "1. Escribe tu contraseña o PIN actual")
         TextField(
@@ -205,10 +206,25 @@ private fun CambiarClave(state: SecureBackupSetupState) {
         Text(modifier = Modifier.padding(top = 16.dp), text = "La anterior dejará de servir. Si olvidas la nueva no podrás recuperar tus mensajes.")
         Button(
             text = "Cambiar",
-            enabled = actual.isNotEmpty() && valida && igual && repetir.isNotEmpty(),
+            enabled = true,
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-            onClick = { state.eventSink(SecureBackupSetupEvent.ChangeWithPassphrase(actual, nueva)) },
+            onClick = {
+                val act = actual.trim()
+                val nue = nueva.trim()
+                val rep = repetir.trim()
+                val pinOk = nue.length == 6 && nue.all { it.isDigit() }
+                aviso = when {
+                    act.isEmpty() -> "Falta escribir tu contraseña o PIN actual (casilla 1)."
+                    nue.isEmpty() -> "Falta escribir la contraseña o PIN nuevo (casilla 2)."
+                    !(pinOk || nue.length >= 8) -> "La nueva tiene ${nue.length} caracteres. Debe tener 8 o más, o ser un PIN de exactamente 6 números."
+                    rep.isEmpty() -> "Falta repetir la nueva en la tercera casilla."
+                    nue != rep -> "Las dos nuevas no son iguales. Revisa mayúsculas, espacios y números."
+                    else -> null
+                }
+                if (aviso == null) state.eventSink(SecureBackupSetupEvent.ChangeWithPassphrase(act, nue))
+            },
         )
+        aviso?.let { Text(modifier = Modifier.padding(top = 12.dp), text = it) }
     }
 }
 
