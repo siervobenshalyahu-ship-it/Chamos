@@ -80,6 +80,7 @@ class PreferencesRootPresenter(
         LaunchedEffect(Unit) {
             // Chamos: "Mi teléfono" necesita la sesión para activar y consultar.
             io.element.android.features.preferences.impl.chamos.ChamosMiTelefono.attach(matrixClient, sessionStore)
+            io.element.android.features.preferences.impl.chamos.ChamosDispositivos.attach(matrixClient, sessionStore)
         }
         val preferencesAccountState = preferencesAccountPresenter.present()
         val isMultiAccountEnabled by remember {

@@ -367,6 +367,7 @@ private fun ColumnScope.GeneralSection(
     )
     // Chamos: sin "Estadísticas" ni "Experimental" en Ajustes
     io.element.android.features.preferences.impl.chamos.ChamosMiTelefonoItem()
+    io.element.android.features.preferences.impl.chamos.ChamosDispositivosItem()
     ListItem(
         content = { Text(stringResource(id = CommonStrings.common_about)) },
         leadingContent = ListItemContent.Icon(IconSource.Vector(CompoundIcons.Info())),
