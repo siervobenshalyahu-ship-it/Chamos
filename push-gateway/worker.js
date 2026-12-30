@@ -649,8 +649,8 @@ function textoDeIA(s) {
   const t = c && ((c.message && c.message.content) || c.text);
   return typeof t === "string" ? t : "";
 }
-const LIMITE_PERSONA_DIA = 30;
-const LIMITE_GLOBAL_DIA = 200;
+const LIMITE_PERSONA_DIA = 12;
+const LIMITE_GLOBAL_DIA = 100;
 const SISTEMA_IA =
   "Eres Chamos IA, el asistente de la aplicación Chamos, una app de mensajería hecha por y para venezolanos. " +
   "Hablas en español venezolano, cercano y respetuoso, con respuestas cortas y claras. " +
@@ -680,10 +680,10 @@ async function chatIA(request, env) {
   } catch {
     return resp({ error: "JSON inválido" }, 400);
   }
-  const lista = Array.isArray(d.mensajes) ? d.mensajes.slice(-8) : [];
+  const lista = Array.isArray(d.mensajes) ? d.mensajes.slice(-4) : [];
   const mensajes = lista
     .filter((m) => m && (m.rol === "user" || m.rol === "assistant") && typeof m.texto === "string" && m.texto.trim())
-    .map((m) => ({ role: m.rol, content: m.texto.slice(0, 600) }));
+    .map((m) => ({ role: m.rol, content: m.texto.slice(0, 400) }));
   if (!mensajes.length || mensajes[mensajes.length - 1].role !== "user") return resp({ error: "Falta tu mensaje." }, 400);
 
   await prepararTablas(env);
@@ -703,7 +703,7 @@ async function chatIA(request, env) {
     try {
       const salida = await env.AI.run(modelo, {
         messages: [{ role: "system", content: SISTEMA_IA }, ...mensajes],
-        max_tokens: 400,
+        max_tokens: 220,
       });
       const texto = textoDeIA(salida);
       if (!texto || !String(texto).trim()) {
