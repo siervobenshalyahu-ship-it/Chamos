@@ -637,7 +637,18 @@ async function resumen(request, env) {
 // ───────────────────────── Chamos IA: chat público (Workers AI, sin ejecutar nada) ─────────────────────────
 // Necesita: enlace (binding) de Workers AI con el nombre AI, y la base D1 (DB) para los límites.
 const ORIGENES_IA = ["https://siervobenshalyahu-ship-it.github.io", "https://chamos.pages.dev"];
-const MODELOS_IA = ["@cf/meta/llama-3.1-8b-instruct", "@cf/meta/llama-3.2-3b-instruct", "@cf/meta/llama-3-8b-instruct"];
+// Los modelos Llama 3.x se retiraron de Workers AI (error 5028). Se usan los recomendados por Cloudflare.
+const MODELOS_IA = ["@cf/google/gemma-4-26b-a4b-it", "@cf/zai-org/glm-4.7-flash", "@cf/qwen/qwen3.8-27b"];
+// Respuesta de texto: formato clásico {response} o formato tipo OpenAI {choices:[{message:{content}}]}.
+function textoDeIA(s) {
+  if (typeof s === "string") return s;
+  if (!s) return "";
+  const r = s.result || s;
+  if (r.response !== undefined && r.response !== null) return typeof r.response === "string" ? r.response : JSON.stringify(r.response);
+  const c = r.choices && r.choices[0];
+  const t = c && ((c.message && c.message.content) || c.text);
+  return typeof t === "string" ? t : "";
+}
 const LIMITE_PERSONA_DIA = 30;
 const LIMITE_GLOBAL_DIA = 200;
 const SISTEMA_IA =
@@ -694,7 +705,7 @@ async function chatIA(request, env) {
         messages: [{ role: "system", content: SISTEMA_IA }, ...mensajes],
         max_tokens: 400,
       });
-      const texto = typeof salida === "string" ? salida : salida && (salida.response || (salida.result && salida.result.response));
+      const texto = textoDeIA(salida);
       if (!texto || !String(texto).trim()) {
         errores.push(modelo + ": respuesta vacía");
         continue;
@@ -712,8 +723,8 @@ async function chatIA(request, env) {
 
 // ───────────────────────── Litoscopio: identificar rocas y minerales por foto (Workers AI, gratis) ─────────────────────────
 // La app Litoscopio (APK) manda la foto en base64 y el texto de instrucciones. Usa el mismo enlace AI y la base D1 (tabla ia_uso).
-const MODELOS_ROCAS = ["@cf/meta/llama-4-scout-17b-16e-instruct", "@cf/google/gemma-3-12b-it", "@cf/mistralai/mistral-small-3.1-24b-instruct"];
-const MODELO_ROCAS_TEXTO = "@cf/meta/llama-3.1-8b-instruct";
+const MODELOS_ROCAS = ["@cf/meta/llama-4-scout-17b-16e-instruct", "@cf/google/gemma-4-26b-a4b-it", "@cf/mistralai/mistral-small-3.1-24b-instruct"];
+const MODELO_ROCAS_TEXTO = "@cf/google/gemma-4-26b-a4b-it";
 const LIMITE_ROCAS_PERSONA_DIA = 25;
 const LIMITE_ROCAS_GLOBAL_DIA = 300;
 
@@ -814,7 +825,7 @@ async function rocasIA(request, env) {
 
   const leer = (salida) => {
     if (typeof salida === "string") return salida;
-    const r = salida && (salida.response !== undefined ? salida.response : salida.result && salida.result.response);
+    const r = textoDeIA(salida);
     return typeof r === "string" ? r : r ? JSON.stringify(r) : "";
   };
   const errores = [];
