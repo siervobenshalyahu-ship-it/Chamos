@@ -1569,6 +1569,10 @@ async function firmaVieja(request, env, url) {
   const deApp = p.startsWith("/v/") || p === "/seguir" || p.startsWith("/video/") || p.startsWith("/estado/") || p.startsWith("/telefono/") || p === "/dolar" || p === "/opinion" || p === "/ia" || p.startsWith("/juego/") || p === "/puno" || p === "/puno/registrar";
   if (!deApp || m === "OPTIONS") return false;
   if (request.headers.get("x-chamos-fr") === "2") return false;
+  // El chat público de la página (Chamos IA) solo conversa: la página oficial puede usarlo sin la marca de la app.
+  if (p === "/ia") {
+    try { if (/^chamos(-web)?\.pages\.dev$/.test(new URL(request.headers.get("origin") || "").hostname)) return false; } catch (e) {}
+  }
   try {
     const ahora = Date.now();
     if (ahora > bloqueoCache.hasta) {
