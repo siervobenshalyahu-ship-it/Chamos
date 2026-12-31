@@ -2,9 +2,12 @@
   "name": "chamos",
   "productName": "Chamos",
   "version": "0.1.0",
-  "description": "Chamos para Windows: la red social de mensajería de los venezolanos",
+  "description": "Chamos de escritorio: la red social de mensajería de los venezolanos",
   "main": "main.js",
-  "author": "BENSHALYAHU - El hebreo de Venezuela",
+  "author": {
+    "name": "BENSHALYAHU - El hebreo de Venezuela",
+    "email": "chamos@chamos.pages.dev"
+  },
   "license": "AGPL-3.0-only",
   "devDependencies": {
     "electron": "33.2.1",
@@ -13,13 +16,33 @@
   "build": {
     "appId": "com.chamos.windows",
     "productName": "Chamos",
-    "directories": { "output": "dist" },
-    "files": ["main.js", "package.json", "sello.png", "webapp/**/*"],
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "package.json",
+      "sello.png",
+      "build/icon.png",
+      "webapp/**/*"
+    ],
     "win": {
       "icon": "build/icon.ico",
       "target": [
-        { "target": "nsis", "arch": ["x64", "ia32"] },
-        { "target": "portable", "arch": ["x64", "ia32"] }
+        {
+          "target": "nsis",
+          "arch": [
+            "x64",
+            "ia32"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64",
+            "ia32"
+          ]
+        }
       ]
     },
     "nsis": {
@@ -27,6 +50,20 @@
       "allowToChangeInstallationDirectory": true,
       "artifactName": "Chamos-Instalador-${arch}.${ext}"
     },
-    "portable": { "artifactName": "Chamos-${arch}.${ext}" }
-  }
+    "portable": {
+      "artifactName": "Chamos-${arch}.${ext}"
+    },
+    "linux": {
+      "icon": "build/icon.png",
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Network",
+      "synopsis": "Chamos: mensajería de los venezolanos",
+      "maintainer": "Chamos <chamos@chamos.pages.dev>",
+      "artifactName": "Chamos-Linux-${arch}.${ext}"
+    }
+  },
+  "homepage": "https://chamos.pages.dev"
 }

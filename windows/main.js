@@ -18,7 +18,7 @@ function acercaDe() {
   dialog.showMessageBox(ventana, {
     type: 'none',
     title: 'Acerca de Chamos',
-    message: 'Chamos para Windows',
+    message: process.platform === 'linux' ? 'Chamos para Linux' : 'Chamos para Windows',
     detail: 'BENSHALYAHU, el hebreo de Venezuela.\n\nBasado en Element Web (AGPL-3.0) y el protocolo Matrix.',
     icon: nativeImage.createFromPath(path.join(__dirname, 'sello.png')).resize({ width: 128, height: 128 }),
     buttons: ['Cerrar'],
@@ -36,7 +36,7 @@ function crearVentana() {
   ventana = new BrowserWindow({
     width: 1200, height: 800, minWidth: 800, minHeight: 560,
     title: 'Chamos',
-    icon: path.join(__dirname, 'build', 'icon.ico'),
+    icon: path.join(__dirname, 'build', process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
     backgroundColor: '#101418',
     autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: true },

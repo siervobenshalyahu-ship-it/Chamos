@@ -1,0 +1,50 @@
+name: Chamos para Linux
+
+on:
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: "Publicar en Releases (etiqueta linux-prueba, versión de prueba)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Descargar Element Web (base del cliente)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p tmp windows/webapp
+          gh release download --repo element-hq/element-web --pattern 'element-v*.tar.gz' --dir tmp
+          tar -xzf tmp/element-v*.tar.gz -C tmp
+          cp -r tmp/element-v*/. windows/webapp/
+          cp windows/config/config.json windows/webapp/config.json
+          cp windows/config/chamos-logo.png windows/webapp/chamos-logo.png
+      - name: Instalar y empaquetar (AppImage y .deb, 64 bits)
+        working-directory: windows
+        run: |
+          npm install --no-audit --no-fund
+          npx electron-builder --linux AppImage deb --x64
+          ls -la dist
+      - name: Publicar
+        if: ${{ inputs.publicar }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd windows/dist
+          if gh release view linux-prueba >/dev/null 2>&1; then
+            gh release upload linux-prueba Chamos-Linux-*.AppImage Chamos-Linux-*.deb --clobber
+          else
+            gh release create linux-prueba Chamos-Linux-*.AppImage Chamos-Linux-*.deb --prerelease \
+              --title "Chamos para Linux (prueba)" \
+              --notes "Versión de prueba de Chamos para Linux (64 bits). AppImage: chmod +x y ejecutar. .deb: Debian, Ubuntu y derivadas. Usa la misma cuenta que la app de Android."
+          fi
