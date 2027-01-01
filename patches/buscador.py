@@ -26,7 +26,7 @@ edit(os.path.join(base, "components/UserListView.kt"), [
      "                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,\n"
      "            ) {\n"
      "                androidx.compose.material3.Text(\n"
-     "                    text = if (soloChamos) \"Buscar solo en Chamos\" else \"Buscar en todos (Chamos, Matrix y Element)\",\n"
+     "                    text = if (soloChamos) \"Buscar en Chamos\" else \"Buscar en Matrix\",\n"
      "                    modifier = Modifier.weight(1f),\n"
      "                )\n"
      "                androidx.compose.material3.Switch(\n"
