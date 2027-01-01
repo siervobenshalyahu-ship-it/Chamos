@@ -59,15 +59,23 @@ fun UserListView(
             androidx.compose.foundation.layout.Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
             ) {
                 androidx.compose.material3.Text(
-                    text = if (soloChamos) "Buscar solo en Chamos" else "Buscar en todos (Chamos, Matrix y Element)",
+                    text = "Buscar en Chamos",
                     modifier = Modifier.weight(1f),
+                    fontWeight = if (soloChamos) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Normal,
                 )
+                // Interruptor a la izquierda = Chamos, a la derecha = Matrix
                 androidx.compose.material3.Switch(
-                    checked = soloChamos,
-                    onCheckedChange = { io.element.android.libraries.matrix.api.ChamosFiltroBusqueda.soloChamos.value = it },
+                    checked = !soloChamos,
+                    onCheckedChange = { io.element.android.libraries.matrix.api.ChamosFiltroBusqueda.soloChamos.value = !it },
+                )
+                androidx.compose.material3.Text(
+                    text = "Buscar en Matrix",
+                    modifier = Modifier.weight(1f).padding(start = 12.dp),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                    fontWeight = if (!soloChamos) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Normal,
                 )
             }
         }
